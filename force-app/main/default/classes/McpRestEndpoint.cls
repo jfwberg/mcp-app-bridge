@@ -31,7 +31,13 @@ global with sharing class McpRestEndpoint {
         catch(Exception unexpected){
             if (Test.isRunningTest()) { throw unexpected; }
             logRequest('FAILED',requestId,requestMethod,requestTool,500,System.now().getTime()-startedAt,'UNEXPECTED_ERROR','Internal error.');
-            writeError(requestId,-32603,'Internal error.',null,500);
+            Map<String,Object> debugDetails=McpDiagnostics.unexpectedDetails(unexpected);
+            McpDiagnostics.Entry diagnostic=new McpDiagnostics.Entry();
+            diagnostic.stage='UNEXPECTED_EXCEPTION';diagnostic.outcome='FAILED';diagnostic.httpStatus=500;
+            diagnostic.correlationId=McpDiagnostics.correlationId(requestId);diagnostic.details=debugDetails;
+            diagnostic.errorType='UNEXPECTED_ERROR';diagnostic.message='Unexpected exception; see type, line, and bootstrap stage.';
+            McpDiagnostics.error(diagnostic);
+            writeError(requestId,-32603,'Internal error.',debugDetails,500);
         }
     }
     @HttpGet global static void doGet(){

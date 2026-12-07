@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata">
+<label>Demo Multi-Framework App</label><protected>false</protected>
+<values><field>Enabled__c</field><value xsi:type="xsd:boolean" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">false</value></values>
+<values><field>Component_Name__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">mcpapp-lwc-multi-framework-ui-embedding</value></values>
+<values><field>Resource_Uri__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">ui://mcp-app-bridge/demo-multi-framework-app/v1/index.html</value></values>
+<values><field>Static_Resource_Name__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">McpLightningOutHost</value></values>
+<values><field>Display_Name__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">Demo Multi-Framework App</value></values>
+<values><field>Description__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">Open the configured Multi-Framework application. Uses the target URL configured for this tool unless appUrl is explicitly supplied.</value></values>
+<values><field>Input_Schema_JSON__c</field><value xsi:type="xsd:string" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">{&quot;type&quot;:&quot;object&quot;,&quot;properties&quot;:{&quot;appUrl&quot;:{&quot;type&quot;:&quot;string&quot;,&quot;format&quot;:&quot;uri&quot;,&quot;description&quot;:&quot;HTTPS URL of the Multi-Framework application. Omit to use the configured target.&quot;,&quot;default&quot;:&quot;https://example.my.salesforce.app/app/c__sample&quot;}},&quot;additionalProperties&quot;:false}</value></values>
+</CustomMetadata>

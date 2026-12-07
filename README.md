@@ -13,7 +13,7 @@ The current bridge supports four protocol revisions on one Apex REST endpoint:
 - Configuration-driven MCP tools and `ui://` resources backed by Lightning Out 2.0.
 - JSON Schema inputs mapped to allowlisted LWC public properties.
 - Configured LWC-to-host messages and host-to-LWC action tools.
-- Fresh, single-use Salesforce frontdoor URLs generated through JWT bearer and `/services/oauth2/singleaccess`.
+- Fresh, single-use Salesforce frontdoor URLs generated through JWT bearer and `/services/oauth2/singleaccess`, with per-tool authenticated Experience Cloud support through the site-scoped Lightning Out endpoint. See [community setup](docs/SETUP.md#authenticated-experience-cloud-components).
 - Opt-in, secret-safe diagnostics with rollback-resistant error capture.
 - Public custom metadata types that extension packages can populate.
 - Two disabled reference LWCs demonstrating record creation and viewing.
@@ -49,23 +49,25 @@ Salesforce does expose the `/.well-known/openid-configuration` endpoint which so
 
 ## Start here
 
-1. Install the package and assign the **MCP App Bridge** permission set to the integration user.
+1. Install the package and assign **MCP App Bridge User** (or **Admin** for operators). Add **MCP App Bridge API User** when API Enabled is not already granted by the profile or another set.
 2. Follow [Installation and org setup](docs/SETUP.md) to configure OAuth, JWT, allowed origins, and Lightning Out 2.0.
 3. Connect the client to the namespaced MCP endpoint above. For Microsoft, add the MCP server as a tool in Copilot Studio and publish the agent. No separate appPackage is needed for the verified Copilot in Teams route; see [compatibility and preview limitations](docs/COMPATIBILITY.md).
 4. Enable [diagnostic logging](docs/LOGGING.md) temporarily when validating a new client.
-5. Optionally enable the [record creator/viewer demo](docs/DEMO.md#demo-1-record-creator-and-viewer) or install the [FSC Process Demo](docs/DEMO.md#demo-2-optional-fsc-process-demo) for KYC, loan applications, and a screen flow.
+5. Optionally enable the [User Info demo](docs/DEMO.md#demo-user-info), the [record creator/viewer demo](docs/DEMO.md#demo-1-record-creator-and-viewer) or install the [FSC Process Demo](docs/DEMO.md#demo-2-optional-fsc-process-demo) for KYC, loan applications, and a screen flow.
 
-Packaged configuration is safe by default: the core record, demo tools, event mappings, and logging switch are disabled, and no org-specific OAuth identifier, certificate name, Lightning Out app ID, token, or URL is included.
+Packaged configuration is safe by default: the core record, demo tools, and logging switch are disabled; event mappings are enabled but only operate through an enabled parent tool, and no org-specific OAuth identifier, certificate name, Lightning Out app ID, token, or URL is included.
 
 ## Optional second demo: FSC processes
 
-The [FSC Process Demo](https://github.com/jfwberg/fsc-process-demo) extension adds KYC onboarding, loan application workflows, and the `KYC_Onboarding_Flow` screen flow. Install MCP App Bridge `0.11.0-1` first, then [FSC Process Demo `0.2.0-1`](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tak000000vJCPAA2). Configure its Lightning Out app ID before launching `open_fsc_process_demo`. See [setup and sample prompts](docs/DEMO.md#demo-2-optional-fsc-process-demo).
+The [FSC Process Demo](https://github.com/jfwberg/fsc-process-demo) extension adds KYC onboarding, loan application workflows, and the `KYC_Onboarding_Flow` screen flow. The previously verified FSC baseline used MCP App Bridge `0.11.0-1`. For a new release, install the candidate bridge package first, then [FSC Process Demo `0.2.0-1`](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tak000000vJCPAA2). Configure its Lightning Out app ID before launching `open_fsc_process_demo`. See [setup and sample prompts](docs/DEMO.md#demo-2-optional-fsc-process-demo).
 
 ## Configuration model
 
-- **MCP App Bridge Core Configuration** controls OAuth/JWT settings, the legacy protocol version, scopes, allowed origins, session timeout, and diagnostic logging.
-- **MCP App Bridge Lightning Out 2.0** defines generated UI tools, components, resource URIs, static resources, and input schemas.
+- **MCP App Bridge Core Configuration** controls OAuth/JWT settings, optional separate frontdoor ECA credentials, scopes, allowed origins, session timeout, and diagnostic logging. Protocol Version is retained as deprecated metadata and has no runtime effect.
+- **MCP App Bridge Lightning Out 2.0** defines generated UI tools, components, resource URIs, static resources, input schemas, and optional community identity, authentication base, runtime site prefix, and per-tool ECA settings.
 - **MCP App Bridge Event Mapping** defines LWC-to-host messages and host-to-LWC action tools.
+
+The generic [Multi-Framework embedding wrapper](docs/EXTENDING.md#multi-framework-applications) accepts an `appUrl` input. Configure a different schema default in each tool record to expose multiple target applications through the same component.
 
 ## Documentation
 
@@ -74,7 +76,7 @@ The [FSC Process Demo](https://github.com/jfwberg/fsc-process-demo) extension ad
 - [Architecture and security boundaries](docs/ARCHITECTURE.md)
 - [Client compatibility matrix](docs/COMPATIBILITY.md)
 - [Add and package your own LWC](docs/EXTENDING.md)
-- [Demos: record creator/viewer and optional FSC processes](docs/DEMO.md)
+- [Demos: User Info, record creator/viewer, and optional FSC processes](docs/DEMO.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Managed-package release checklist](docs/PACKAGING.md)
 
@@ -91,9 +93,10 @@ Run static analysis and package guardrails:
 ```powershell
 sf code-analyzer run --workspace force-app --view detail
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Validate-PackageMetadata.ps1
+node --test scripts/widget-resize.test.mjs scripts/widget-origin.test.mjs scripts/widget-display-mode.test.mjs scripts/widget-site-prefix.test.mjs scripts/lo2-loader.test.mjs scripts/user-info.test.mjs scripts/multi-framework-embedding.test.mjs
 ```
 
-The permission set grants bridge runtime, log, and demo Apex access. It deliberately does not grant access to arbitrary Salesforce business data; component packages and administrators must grant their own CRUD/FLS permissions.
+User grants all non-test bridge Apex classes, demo controllers, and configuration reads. Admin adds the logs app and read-only diagnostic access; API User grants API Enabled only. Business-object CRUD/FLS and metadata-editing permissions remain separate. See the [permission matrix](docs/SETUP.md#1-assign-access).
 
 ## Namespace behavior
 

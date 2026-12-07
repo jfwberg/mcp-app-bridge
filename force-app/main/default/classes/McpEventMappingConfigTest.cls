@@ -23,6 +23,7 @@ private class McpEventMappingConfigTest {
         Assert.areEqual('records_created', mappings[0].eventName, 'The configured DOM event should be resolved.');
         Assert.areEqual('SEND_MESSAGE', mappings[0].hostAction, 'The host action should be resolved.');
         Assert.areEqual(1, clientMappings.size(), 'The creator event should be projected to the generic browser host.');
+        Assert.areEqual('SEND_MESSAGE', clientMappings[0].hostAction, 'Host actions must survive client projection');
         Assert.areEqual('LWC_TO_HOST', clientMappings[0].direction, 'The client projection should identify outbound messages generically.');
     }
 }

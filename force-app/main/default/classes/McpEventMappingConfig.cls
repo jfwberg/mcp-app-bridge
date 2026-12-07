@@ -14,6 +14,7 @@ public with sharing class McpEventMappingConfig {
     public String inputSchemaJson;
 
     public class ClientMapping {
+        public String hostAction;
         public String key;
         public String eventName;
         public String direction;
@@ -38,6 +39,7 @@ public with sharing class McpEventMappingConfig {
         List<ClientMapping> results = new List<ClientMapping>();
         for (McpEventMappingConfig mapping : listForConfig(configKey)) {
             ClientMapping client = new ClientMapping();
+            client.hostAction = mapping.hostAction;
             client.key = mapping.key;
             client.eventName = mapping.eventName;
             client.direction = mapping.direction;

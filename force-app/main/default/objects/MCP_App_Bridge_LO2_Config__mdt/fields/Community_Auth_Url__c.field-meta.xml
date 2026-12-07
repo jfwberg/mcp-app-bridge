@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Community_Auth_Url__c</fullName>
+    <description>Optional HTTPS authentication base including the Visualforce site path. Required when the standard login URL cannot identify that base.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Community Authentication Base URL</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>

@@ -1,5 +1,32 @@
 {
-  "orgName": "Demo company",
-  "edition": "Developer",
-  "features": []
+    "orgName": "MCP App Bridge - Scratch Org - With Sites Enabled",
+    "edition" : "Developer",
+    "features": [
+        "EnableSetPasswordInApi",
+        "Sites"
+    ],
+    "language": "en_US",
+    "country": "GB",
+    "settings": {
+        "lightningExperienceSettings": {
+            "enableS1DesktopEnabled": true
+        },
+        "mobileSettings": {
+            "enableS1EncryptedStoragePref2": false
+        },
+        "securitySettings": {
+            "canUsersGrantLoginAccess": false,
+            "enableAdminLoginAsAnyUser": false,
+            "sessionSettings": {
+                "sessionTimeout": "TwentyFourHours"
+            },
+            "passwordPolicies": {
+                "expiration": "Never",
+                "historyRestriction": "0"
+            },
+            "singleSignOnSettings": {
+                "enableSamlLogin": true
+            }   
+        }
+    }
 }

@@ -1,0 +1,33 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:user">
+        <div slot="actions" class="slds-grid slds-grid_vertical-align-center slds-gutters_x-small">
+            <template lwc:if={user}><span class="slds-col"><lightning-badge label={sessionLabel}></lightning-badge></span></template>
+            <span class="slds-col"><lightning-button-icon icon-name="utility:send" alternative-text="Show user details as a table in chat" title="Show user details as a table in chat" onclick={sendToChat} disabled={sendDisabled}></lightning-button-icon></span>
+            <span class="slds-col"><lightning-button-icon icon-name="utility:expand" alternative-text="Open fullscreen" title="Open fullscreen" onclick={requestFullscreen}></lightning-button-icon></span>
+        </div>
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <template lwc:if={isLoading}>
+                <div class="loading"><lightning-spinner alternative-text="Loading user information" size="small"></lightning-spinner></div>
+            </template>
+            <template lwc:if={errorMessage}>
+                <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                    <lightning-icon icon-name="utility:error" variant="inverse" size="x-small" alternative-text="Error" class="slds-m-right_small"></lightning-icon>
+                    <span>{errorMessage}</span>
+                </div>
+            </template>
+            <template lwc:if={user}>
+                <template lwc:if={user.isGuest}>
+                    <p class="slds-text-body_regular slds-m-bottom_medium">You are browsing as a guest. Sign in to see your personal profile details.</p>
+                </template>
+                <lightning-layout multiple-rows>
+                    <template for:each={identityRows} for:item="row">
+                        <lightning-layout-item key={row.label} size="12" medium-device-size="6" padding="vertical-small">
+                            <p class="slds-text-title">{row.label}</p>
+                            <lightning-formatted-text value={row.value}></lightning-formatted-text>
+                        </lightning-layout-item>
+                    </template>
+                </lightning-layout>
+            </template>
+        </div>
+    </lightning-card>
+</template>

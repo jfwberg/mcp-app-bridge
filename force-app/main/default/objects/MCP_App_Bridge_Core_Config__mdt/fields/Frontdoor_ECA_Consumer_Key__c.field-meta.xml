@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Frontdoor_ECA_Consumer_Key__c</fullName><description>Optional frontdoor JWT ECA override. Configure consumer key and certificate name together; leave both empty to retain the existing ECA configuration. Per-tool credentials take precedence.</description><fieldManageability>SubscriberControlled</fieldManageability><label>Frontdoor ECA Consumer Key</label><length>255</length><type>Text</type></CustomField>

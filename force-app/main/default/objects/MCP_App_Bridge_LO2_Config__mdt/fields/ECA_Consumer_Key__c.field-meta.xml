@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ECA_Consumer_Key__c</fullName>
+    <description>Optional per-tool JWT ECA consumer key. Set together with the certificate name; otherwise core JWT settings apply.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>ECA Consumer Key</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>

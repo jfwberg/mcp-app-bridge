@@ -12,3 +12,14 @@ package.xml
 **/__tests__/**
 
 node_modules/
+
+# Salesforce Metadata
+**/certs**/
+**/objectTranslations/**
+**/profiles/**
+**/appMenus/**
+**/authproviders/**
+**/dataSources/**
+**/externalCredentials/**
+**/namedCredentials/**
+**/remoteSiteSettings/**

@@ -50,7 +50,7 @@ if ((Get-CustomMetadataValue $coreXml 'Enabled__c') -ne 'false') {
 if ((Get-CustomMetadataValue $coreXml 'Logging_Enabled__c') -ne 'false') {
     throw 'The packaged logging switch must remain disabled.'
 }
-foreach ($fieldName in @('ECA_Consumer_Key__c', 'ECA_Certificate_Name__c', 'Allowed_Origins__c')) {
+foreach ($fieldName in @('ECA_Consumer_Key__c', 'ECA_Certificate_Name__c', 'Frontdoor_ECA_Consumer_Key__c', 'Frontdoor_ECA_Certificate_Name__c', 'Allowed_Origins__c')) {
     if (-not [string]::IsNullOrWhiteSpace((Get-CustomMetadataValue $coreXml $fieldName))) {
         throw "The packaged Default core configuration must not contain $fieldName."
     }
@@ -65,6 +65,20 @@ foreach ($record in $demoRecords) {
     if (-not [string]::IsNullOrWhiteSpace((Get-CustomMetadataValue $xml 'App_Id__c'))) {
         throw "Packaged Lightning Out sample must not contain an org-specific app ID: $($record.Name)."
     }
+    foreach ($fieldName in @('Community_Id__c', 'Community_Site_Prefix__c', 'Community_Auth_Url__c', 'ECA_Consumer_Key__c', 'ECA_Certificate_Name__c')) {
+        if (-not [string]::IsNullOrWhiteSpace((Get-CustomMetadataValue $xml $fieldName))) {
+            throw "Packaged Lightning Out sample must not contain org-specific $fieldName : $($record.Name)."
+        }
+    }
+}
+
+foreach ($fieldName in @('Community_Id__c', 'Community_Site_Prefix__c', 'Community_Auth_Url__c', 'ECA_Consumer_Key__c', 'ECA_Certificate_Name__c')) {
+    $fieldPath = Join-Path $metadataRoot "objects\MCP_App_Bridge_LO2_Config__mdt\fields\$fieldName.field-meta.xml"
+    [xml]$fieldXml = Get-Content -Raw -LiteralPath $fieldPath
+    $manageability = $fieldXml.SelectSingleNode('/*[local-name()="CustomField"]/*[local-name()="fieldManageability"]')
+    if ($null -eq $manageability -or $manageability.InnerText -ne 'SubscriberControlled') {
+        throw "Community configuration field must remain subscriber-controlled: $fieldName."
+    }
 }
 
 $eventRecords = Get-ChildItem -LiteralPath (Join-Path $metadataRoot 'customMetadata') -Filter 'MCP_App_Bridge_Event_Mapping.*.md-meta.xml'
@@ -75,4 +89,37 @@ foreach ($record in $eventRecords) {
     }
 }
 
-Write-Host "PASS package metadata is subscriber-configurable ($($records.Count) public sample records)."
+[xml]$userSet = Get-Content -Raw (Join-Path $metadataRoot 'permissionsets\McpAppBridge.permissionset-meta.xml')
+[xml]$adminSet = Get-Content -Raw (Join-Path $metadataRoot 'permissionsets\McpAppBridgeAdmin.permissionset-meta.xml')
+[xml]$apiSet = Get-Content -Raw (Join-Path $metadataRoot 'permissionsets\McpAppBridgeApiUser.permissionset-meta.xml')
+if ($userSet.PermissionSet.label -ne 'MCP App Bridge User') { throw 'Keep the existing User permission-set API name and reviewed label.' }
+foreach ($grant in @('objectPermissions', 'fieldPermissions', 'tabSettings', 'applicationVisibilities', 'userPermissions')) {
+    if ($null -ne $userSet.SelectSingleNode("/*[local-name()='PermissionSet']/*[local-name()='$grant']")) {
+        throw "Runtime User must not grant direct records, setup, or logs UI access: $grant."
+    }
+}
+$runtimeClasses = @(Get-ChildItem -LiteralPath (Join-Path $metadataRoot 'classes') -Filter '*.cls' | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName) -notmatch '(?i)@IsTest\b' } | ForEach-Object { $_.BaseName })
+foreach ($set in @($userSet, $adminSet)) {
+    $actualClasses = @($set.PermissionSet.classAccesses | ForEach-Object { $_.apexClass })
+    if (@(Compare-Object $runtimeClasses $actualClasses).Count -ne 0) { throw 'User and Admin must grant every non-test bridge Apex class, with no test-class grants.' }
+    foreach ($typeName in $typeNames) {
+        if (@($set.PermissionSet.customMetadataTypeAccesses | Where-Object { $_.name -eq $typeName -and $_.enabled -eq 'true' }).Count -ne 1) {
+            throw "Runtime discovery requires read access to $typeName."
+        }
+    }
+}
+if (@($apiSet.PermissionSet.userPermissions).Count -ne 1 -or $apiSet.PermissionSet.userPermissions.name -ne 'ApiEnabled' -or $apiSet.PermissionSet.userPermissions.enabled -ne 'true') {
+    throw 'API User must grant API Enabled only, without the API Only User restriction.'
+}
+foreach ($grant in @('classAccesses', 'objectPermissions', 'fieldPermissions', 'customMetadataTypeAccesses', 'applicationVisibilities', 'tabSettings')) {
+    if ($null -ne $apiSet.SelectSingleNode("/*[local-name()='PermissionSet']/*[local-name()='$grant']")) { throw "API User must not include $grant." }
+}
+$logAccess = $adminSet.PermissionSet.objectPermissions
+if (@($logAccess).Count -ne 1 -or $logAccess.object -ne 'MCP_Bridge_Log__c' -or $logAccess.allowRead -ne 'true' -or $logAccess.viewAllRecords -ne 'true' -or $logAccess.allowEdit -ne 'false' -or $logAccess.allowDelete -ne 'false') {
+    throw 'Admin direct object access must be read-only diagnostics across users.'
+}
+foreach ($field in @('Frontdoor_ECA_Consumer_Key__c', 'Frontdoor_ECA_Certificate_Name__c')) {
+    [xml]$fieldXml = Get-Content -Raw (Join-Path $metadataRoot "objects\MCP_App_Bridge_Core_Config__mdt\fields\$field.field-meta.xml")
+    if ($fieldXml.CustomField.fieldManageability -ne 'SubscriberControlled') { throw "Frontdoor ECA field must be subscriber-configurable: $field." }
+}
+Write-Host "PASS package metadata and permission boundaries ($($records.Count) public sample records)."

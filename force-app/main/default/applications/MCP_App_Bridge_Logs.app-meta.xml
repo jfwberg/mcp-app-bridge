@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Administrative diagnostics for MCP App Bridge.</description>
+    <formFactors>Large</formFactors><isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <label>MCP App Bridge Logs</label><navType>Standard</navType>
+    <tabs>MCP_Bridge_Log__c</tabs><uiType>Lightning</uiType>
+</CustomApplication>

@@ -18,7 +18,7 @@ function mount(enabled, effectiveOrigin = 'null') {
     window: { origin: effectiveOrigin }, location: { origin: 'https://widget.example' },
     document: { getElementById: () => element, referrer: 'https://host.example/chat?token=secret#secret' },
     parent, URL, crypto: webcrypto, console: { info: (...args) => logs.push(args) },
-    addEventListener: (name, listener) => { receive = listener; }, setTimeout() {},
+    addEventListener: (name, listener) => { if (name === 'message') receive = listener; }, setTimeout() {},
   });
   return { sent, logs, parent, receive };
 }

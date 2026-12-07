@@ -12,7 +12,7 @@ public with sharing class McpResourceRegistry {
             assetSizes.put(asset.Name,asset.BodyLength);
         }
         for(McpLightningOutConfig config:configs){
-            Map<String,Object> resource=new Map<String,Object>{'uri'=>config.resourceUri,'name'=>config.key,'title'=>config.displayName,'description'=>config.description,'mimeType'=>'text/html;profile=mcp-app','size'=>assetSizes.get(config.staticResourceName),'_meta'=>resourceMetadata(orgOrigin,lightningOrigin,config.description)};
+            Map<String,Object> resource=new Map<String,Object>{'uri'=>config.resourceUri,'name'=>config.key,'title'=>config.displayName,'description'=>config.description,'mimeType'=>'text/html;profile=mcp-app','size'=>assetSizes.get(config.staticResourceName),'_meta'=>resourceMetadata(orgOrigin,lightningOrigin,config)};
             // Embedded response size differs from the template's static-resource size.
             if(McpBridgeCoreConfig.get().lo2JsFromStaticResource) resource.remove('size');
             resources.add(resource);
@@ -32,7 +32,7 @@ public with sharing class McpResourceRegistry {
         String html=asset.Body.toString()
             .replace('__MCPAPP_CONFIG_KEY__',JSON.serialize(lightningConfig.key));
         html=embedLoader(html);
-        Map<String,Object> metadata=resourceMetadata(orgOrigin,lightningOrigin,lightningConfig.description);
+        Map<String,Object> metadata=resourceMetadata(orgOrigin,lightningOrigin,lightningConfig);
         return new Map<String,Object>{'contents'=>new List<Object>{new Map<String,Object>{'uri'=>uri,'mimeType'=>'text/html;profile=mcp-app','text'=>html,'_meta'=>metadata}}};
     }
 
@@ -48,6 +48,20 @@ public with sharing class McpResourceRegistry {
             loader=assets[0].Body.toString().replaceAll('(?i)</script','<\\/script')+'\nreturn true;\n';
         }
         return html.replace(marker,loader);
+    }
+
+    @TestVisible private static Map<String,Object> resourceMetadata(String orgOrigin,String lightningOrigin,McpLightningOutConfig config){
+        Map<String,Object> metadata = resourceMetadata(orgOrigin, lightningOrigin, config.description);
+        String base = McpCommunityContext.resourceAuthenticationBase(config);
+        if (base != null) {
+            Map<String,Object> csp = (Map<String,Object>)((Map<String,Object>)metadata.get('ui')).get('csp');
+            String siteOrigin = McpCommunityContext.origin(base);
+            for (String directive : new List<String>{'connectDomains','resourceDomains','frameDomains'}) {
+                List<String> domains = (List<String>)csp.get(directive);
+                if (!domains.contains(siteOrigin)) { domains.add(siteOrigin); }
+            }
+        }
+        return metadata;
     }
 
     @TestVisible private static Map<String,Object> resourceMetadata(String orgOrigin,String lightningOrigin,String description){

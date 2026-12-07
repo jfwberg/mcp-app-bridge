@@ -43,10 +43,6 @@
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>
-                <field>Protocol_Version__c</field>
-            </layoutItems>
-            <layoutItems>
-                <behavior>Edit</behavior>
                 <field>Logging_Enabled__c</field>
             </layoutItems>
             <layoutItems>
@@ -103,6 +99,11 @@
         <layoutColumns/>
         <style>CustomLinks</style>
     </layoutSections>
+    <layoutSections><customLabel>true</customLabel><detailHeading>true</detailHeading><editHeading>true</editHeading>
+        <label>Optional Frontdoor ECA</label><layoutColumns>
+        <layoutItems><behavior>Edit</behavior><field>Frontdoor_ECA_Consumer_Key__c</field></layoutItems>
+        <layoutItems><behavior>Edit</behavior><field>Frontdoor_ECA_Certificate_Name__c</field></layoutItems>
+        </layoutColumns><style>OneColumn</style></layoutSections>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

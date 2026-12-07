@@ -1,5 +1,33 @@
 @IsTest
 private class McpDiagnosticsTest {
+    @IsTest static void shouldTraceBeforeCalloutsWithoutDml() {
+        McpDiagnostics.testEnabled=true;
+        Integer dmlBefore=Limits.getDmlStatements();
+        McpDiagnostics.beginBootstrapTrace();
+        McpDiagnostics.traceBootstrap('JWT_TOKEN_REQUEST',new Map<String,Object>{'body'=>'grant_type=jwt-bearer&assertion=[REDACTED]'});
+        Assert.areEqual(dmlBefore,Limits.getDmlStatements(),'Tracing must not block the next callout');
+        Assert.areEqual('JWT_TOKEN_REQUEST',McpDiagnostics.bootstrapStage);
+        McpDiagnostics.persistBootstrapTrace('demo');
+        MCP_Bridge_Log__c record=[SELECT Details_JSON__c FROM MCP_Bridge_Log__c WHERE Stage__c='BOOTSTRAP_TRACE' WITH SYSTEM_MODE LIMIT 1];
+        Assert.isTrue(record.Details_JSON__c.contains('[REDACTED]'));
+    }
+    @IsTest static void shouldExposeOnlySafeExceptionLocationWhenEnabled() {
+        McpDiagnostics.testEnabled=true;
+        McpDiagnostics.traceBootstrap('USERNAME_LOOKUP',null);
+        try {
+            Integer invalid=Integer.valueOf('secret-test-value');
+            Assert.fail('Expected exception');
+        } catch (Exception failure) {
+            Map<String,Object> details=McpDiagnostics.unexpectedDetails(failure);
+            Assert.areEqual('USERNAME_LOOKUP',details.get('stage'));
+            Assert.isTrue(details.containsKey('exceptionType'));
+            Assert.isTrue(details.containsKey('line'));
+            Assert.isFalse(JSON.serialize(details).contains('secret-test-value'));
+            McpDiagnostics.testEnabled=false;
+            Assert.isNull(McpDiagnostics.unexpectedDetails(failure));
+        }
+    }
+
     @IsTest static void shouldPersistEnabledInformationalDiagnosticsWithoutSecrets() {
         McpDiagnostics.testEnabled=true;
         McpDiagnostics.Entry entry=new McpDiagnostics.Entry();

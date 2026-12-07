@@ -2,6 +2,11 @@
 public with sharing class McpLightningOutConfig {
     @TestVisible private static List<MCP_App_Bridge_LO2_Config__mdt> testRecords;
 
+    public String communitySitePrefix;
+    public String communityId;
+    public String communityAuthUrl;
+    public String ecaConsumerKey;
+    public String ecaCertificateName;
     public String key;
     public String appId;
     public String componentName;
@@ -15,7 +20,8 @@ public with sharing class McpLightningOutConfig {
     public static List<McpLightningOutConfig> listEnabled() {
         List<MCP_App_Bridge_LO2_Config__mdt> records = Test.isRunningTest() && testRecords != null
             ? testRecords
-            : [SELECT DeveloperName, App_Id__c, Component_Name__c, Resource_Uri__c,
+            : [SELECT DeveloperName, Community_Site_Prefix__c, Community_Id__c, Community_Auth_Url__c,
+                ECA_Consumer_Key__c, ECA_Certificate_Name__c, App_Id__c, Component_Name__c, Resource_Uri__c,
                 Static_Resource_Name__c, Display_Name__c, Description__c, Input_Schema_JSON__c
                FROM MCP_App_Bridge_LO2_Config__mdt
                WHERE Enabled__c = TRUE
@@ -64,6 +70,11 @@ public with sharing class McpLightningOutConfig {
 
     private static McpLightningOutConfig fromRecord(MCP_App_Bridge_LO2_Config__mdt record) {
         McpLightningOutConfig value = new McpLightningOutConfig();
+        value.communitySitePrefix = record.Community_Site_Prefix__c;
+        value.communityId = record.Community_Id__c;
+        value.communityAuthUrl = record.Community_Auth_Url__c;
+        value.ecaConsumerKey = record.ECA_Consumer_Key__c;
+        value.ecaCertificateName = record.ECA_Certificate_Name__c;
         value.key = record.DeveloperName;
         value.appId = record.App_Id__c;
         value.componentName = record.Component_Name__c;

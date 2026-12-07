@@ -1,0 +1,3 @@
+:host { display: block; }
+.loading { position: relative; min-height: 5rem; }
+lightning-formatted-text { overflow-wrap: anywhere; }

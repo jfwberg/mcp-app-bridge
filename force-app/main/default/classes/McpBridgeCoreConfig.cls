@@ -5,6 +5,8 @@ public with sharing class McpBridgeCoreConfig {
     public Boolean enabled = true;
     public String endpointUrl;
     public String authorizationIssuer;
+    public String frontdoorEcaConsumerKey;
+    public String frontdoorEcaCertificateName;
     public String ecaConsumerKey;
     public String ecaCertificateName;
     public String requiredScopes = 'api';
@@ -26,6 +28,8 @@ public with sharing class McpBridgeCoreConfig {
             return value;
         }
         value.enabled = record.Enabled__c;
+        value.frontdoorEcaConsumerKey = record.Frontdoor_ECA_Consumer_Key__c;
+        value.frontdoorEcaCertificateName = record.Frontdoor_ECA_Certificate_Name__c;
         value.ecaConsumerKey = record.ECA_Consumer_Key__c;
         value.ecaCertificateName = record.ECA_Certificate_Name__c;
         value.requiredScopes = defaultIfBlank(record.Required_Scopes__c, value.requiredScopes);

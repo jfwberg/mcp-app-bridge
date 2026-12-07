@@ -214,7 +214,10 @@ private class McpRestEndpointTest {
         Assert.isFalse(json.contains('adminfriendaction'),'Generic host must not contain component-specific DOM events');
         Assert.isTrue(json.contains('ui/notifications/size-changed'),'Widget should report requested height to its MCP host');
         Assert.isTrue(json.contains('resize-handle'),'Widget should include an accessible resize handle');
-        Assert.isTrue(json.contains('#mount{flex:1;min-height:0;overflow:hidden}'),'Outer widget should not add a second scrollbar around Lightning Out');
+        Matcher mountRule = Pattern.compile('#mount\\s*\\{([^}]*)\\}').matcher(json);
+        Assert.isTrue(mountRule.find(), 'Widget should define its mount container styles');
+        Set<String> mountDeclarations = new Set<String>(mountRule.group(1).replaceAll('\\s', '').split(';'));
+        Assert.isTrue(mountDeclarations.contains('overflow:hidden'),'Outer widget should not add a second scrollbar around Lightning Out');
         Assert.isFalse(json.contains('frontdoor.jsp?otp=test'),'Cacheable resource must not contain a one-time frontdoor URL');
         Assert.areEqual(0,McpLightningOutService.testBootstrapInvocationCount,'Reading cacheable HTML must not mint a frontdoor URL');
         Assert.isTrue(json.contains('.file.force.com'),'Widget CSP should allow the Salesforce file frame');

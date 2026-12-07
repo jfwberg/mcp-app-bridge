@@ -9,7 +9,7 @@ MCP App Bridge turns installed Lightning Web Components into authenticated MCP A
 1. The MCP client authenticates to Salesforce and calls the namespaced Apex REST endpoint.
 2. The endpoint selects the protocol era from the request. MCP `2024-11-05`, `2025-06-18`, and `2025-11-25` use the legacy `initialize` lifecycle without assigning a new protocol session; MCP `2026-07-28` uses `server/discover` and per-request metadata. Existing legacy requests that carry an `MCP-Session-Id` remain supported for backward compatibility.
 3. `tools/list` derives component tools and host-to-LWC action tools from custom metadata. Modern list and resource responses include the required result type and conservative private, immediately-stale cache hints.
-4. The component tool result points at the configured `ui://` MCP App resource but contains no frontdoor credential. Each time the outer widget mounts—including when a conversation is reopened—it calls the app-only `bootstrap_lightning_out` tool. When configured, Apex then signs a current-user JWT with a Salesforce-managed certificate, exchanges it through the External Client App for a short-lived access token, and immediately exchanges that token through `/services/oauth2/singleaccess`.
+4. The component tool result points at the configured `ui://` MCP App resource but contains no frontdoor credential. Each time the outer widget mounts—including when a conversation is reopened—it calls the app-only `bootstrap_lightning_out` tool. When configured, Apex then signs a current-user JWT with a Salesforce-managed certificate, exchanges it through the External Client App for a short-lived access token, and immediately exchanges that token through `/services/oauth2/singleaccess` for org tools or the site-scoped `/services/oauth2/lightningoutsingleaccess` for community tools. Credential selection is per-tool pair, optional core Frontdoor ECA pair, then existing core ECA pair.
 5. The shared HTML host initializes the MCP Apps protocol and reads bootstrap data from `ui/notifications/tool-result`.
 6. If a host supplies neither result-metadata path, the widget calls the private bootstrap tool as a compatibility fallback.
 7. Lightning Out 2.0 loads the configured component inside the MCP widget.
@@ -44,6 +44,16 @@ The same ChatGPT user agent receives completed SSE `message` events for modern `
 
 ## Configuration types
 
-- **MCP App Bridge Core Configuration**: ECA credentials, preferred legacy protocol revision, scopes, origins, and session timeout. Endpoint and OAuth discovery URLs are derived from the org's My Domain. All three supported legacy revisions and modern `2026-07-28` are negotiated automatically.
+- **MCP App Bridge Core Configuration**: ECA credentials, optional frontdoor ECA override, scopes, origins, session timeout, and logging. Protocol Version is deprecated and does not affect negotiation. Endpoint and OAuth discovery URLs are derived from the org's My Domain. All three supported legacy revisions and modern `2026-07-28` are negotiated automatically.
 - **MCP App Bridge Lightning Out 2.0**: one generated MCP UI tool and one Lightning Out component per enabled record.
 - **MCP App Bridge Event Mapping**: an LWC-to-host message or host-to-LWC action related to a Lightning Out configuration.
+
+### Community authentication context
+
+Each LO2 configuration can select a Network ID and optional exact authentication-base override. Community bootstrap requires current-user membership and JWT credentials (per-tool pair or core defaults). It uses the site base for the assertion audience, token endpoint, and Lightning Out single-access endpoint, preserving the site path even when the token response contains an org-only instance URL. Org configurations retain the standard single-access flow. Resource CSP adds the resolved site origin; the hosted loader retains the org origin. See [community setup](SETUP.md#authenticated-experience-cloud-components).
+
+Community Site Prefix is returned separately as `sitePrefix` in bootstrap and applied to `lightning-out-application` before attachment. It routes the CLWR runtime independently of the OAuth authentication base and Visualforce frontdoor path. Hosted JavaScript continues to load from the core org My Domain. Blank prefixes omit the attribute for compatibility.
+
+## Permission boundaries
+
+MCP App Bridge User grants all non-test bridge Apex classes, including the REST entry point, runtime helpers and bundled demo controllers, plus configuration reads required by user-mode discovery queries. The normal set grants no direct session/log CRUD, FLS, event subscription, or setup access. Controlled services persist sessions and telemetry in system mode, with session ownership validated before use. Admin is a runtime superset with a logging app, read-only cross-user diagnostics, and setup visibility; metadata editing is not granted. API User adds only API Enabled and imposes no API-only UI restriction. Other profile/permission-set grants remain additive.

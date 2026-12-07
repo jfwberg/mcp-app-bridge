@@ -1,8 +1,8 @@
 {
   "packageDirectories": [
     {
-      "versionName": "v68.0 - 0.13",
-      "versionNumber": "0.13.0.NEXT",
+      "versionName": "v68.0 - 0.16",
+      "versionNumber": "0.16.0.NEXT",
       "path": "force-app",
       "default": true,
       "package": "MCP App Bridge",
@@ -37,6 +37,9 @@
     "MCP App Bridge@0.10.0-1": "04tP3000002Ke09IAC",
     "MCP App Bridge@0.11.0-1": "04tP3000002Ke1lIAC",
     "MCP App Bridge@0.12.0-1": "04tP3000002LdWfIAK",
-    "MCP App Bridge@0.13.0-1": "04tP3000002LdrdIAC"
+    "MCP App Bridge@0.13.0-1": "04tP3000002LdrdIAC",
+    "MCP App Bridge@0.14.0-1": "04tP3000002NZFFIA4",
+    "MCP App Bridge@0.15.0-1": "04tP3000002NapdIAC",
+    "MCP App Bridge@0.16.0-1": "04tP3000002NbddIAC"
   }
 }

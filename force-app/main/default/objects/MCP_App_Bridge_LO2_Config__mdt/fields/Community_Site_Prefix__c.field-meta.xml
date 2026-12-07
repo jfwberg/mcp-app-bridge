@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Community_Site_Prefix__c</fullName>
+    <description>Lightning Out CLWR runtime site prefix, for example /partners. Passed as site-prefix on the application before mounting. Separate from the OAuth authentication base and Visualforce frontdoor path.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Community Site Prefix</label><length>255</length><type>Text</type>
+</CustomField>

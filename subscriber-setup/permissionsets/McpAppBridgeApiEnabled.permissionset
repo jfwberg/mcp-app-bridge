@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Subscriber-owned companion for MCP App Bridge installations whose managed API User permission set does not retain API Enabled. Grants only API Enabled.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>MCP App Bridge API Enabled</label>
+    <userPermissions><enabled>true</enabled><name>ApiEnabled</name></userPermissions>
+</PermissionSet>

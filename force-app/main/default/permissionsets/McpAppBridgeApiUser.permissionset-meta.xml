@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Enable Salesforce API access only. Grants no bridge, object, metadata, or administrative access and does not impose API-only UI restrictions.</description>
+    <hasActivationRequired>false</hasActivationRequired><label>MCP App Bridge API User</label>
+    <userPermissions><enabled>true</enabled><name>ApiEnabled</name></userPermissions>
+</PermissionSet>

@@ -240,6 +240,69 @@ private class McpLightningOutServiceTest {
         Test.stopTest();
     }
 
+    private static void setFrontdoorTestConfig(String key, String certificate) {
+        McpLightningOutService.testOrgOrigin='https://example.my.salesforce.com';
+        McpLightningOutService.testJwtAssertion='signed-test-assertion';
+        McpBridgeCoreConfig.testRecord=new MCP_App_Bridge_Core_Config__mdt(
+            ECA_Consumer_Key__c='legacy-key', ECA_Certificate_Name__c='LegacyCertificate',
+            Frontdoor_ECA_Consumer_Key__c=key, Frontdoor_ECA_Certificate_Name__c=certificate);
+    }
+    @IsTest static void shouldUseSeparateCoreFrontdoorEca() {
+        setFrontdoorTestConfig('frontdoor-key','FrontdoorCertificate');
+        Assert.areEqual('frontdoor-key',McpBridgeCoreConfig.get().frontdoorEcaConsumerKey);
+        Assert.areEqual('FrontdoorCertificate',McpBridgeCoreConfig.get().frontdoorEcaCertificateName);
+        Test.setMock(HttpCalloutMock.class,new JwtBootstrapMock());
+        McpLightningOutService.createBootstrapConfig(config('example-component'));
+        Assert.areEqual('frontdoor-key',McpLightningOutService.testJwtIssuer);
+        Assert.areEqual('legacy-key',McpBridgeCoreConfig.get().ecaConsumerKey,'Separate frontdoor selection must not mutate core configuration');
+    }
+    @IsTest static void shouldPreferToolEcaOverCoreFrontdoorEca() {
+        setFrontdoorTestConfig('frontdoor-key','FrontdoorCertificate');
+        McpLightningOutConfig tool=config('example-component');
+        tool.ecaConsumerKey='tool-key'; tool.ecaCertificateName='ToolCertificate';
+        Test.setMock(HttpCalloutMock.class,new JwtBootstrapMock());
+        McpLightningOutService.createBootstrapConfig(tool);
+        Assert.areEqual('tool-key',McpLightningOutService.testJwtIssuer);
+    }
+    @IsTest static void shouldKeepExistingEcaWhenFrontdoorFieldsAreEmpty() {
+        setFrontdoorTestConfig(null,null);
+        Test.setMock(HttpCalloutMock.class,new JwtBootstrapMock());
+        McpLightningOutService.createBootstrapConfig(config('example-component'));
+        Assert.areEqual('legacy-key',McpLightningOutService.testJwtIssuer);
+    }
+    @IsTest static void shouldRejectPartialFrontdoorPairRatherThanMixCredentials() {
+        setFrontdoorTestConfig('frontdoor-key',null);
+        try {
+            McpLightningOutService.createBootstrapConfig(config('example-component'));
+            Assert.fail('Partial frontdoor credentials must fail');
+        } catch (McpProtocolException failure) {
+            Assert.areEqual('JWT_CONFIGURATION_ERROR',failure.errorType);
+            Assert.areEqual(0,Limits.getCallouts());
+        }
+    }
+
+    @IsTest static void shouldResolveOrgAudienceForCallerWithoutSetupPermissions() {
+        Profile restrictedProfile = [SELECT Id FROM Profile WHERE UserType='Standard'
+            AND UserLicense.Name='Salesforce' AND PermissionsViewSetup=false LIMIT 1];
+        User caller = new User(Username='mcp.orglookup.'+UserInfo.getOrganizationId()+'.'+System.now().getTime()+'@example.invalid',
+            Email='mcp-orglookup@example.invalid',LastName='Restricted caller',Alias='orgtest',
+            ProfileId=restrictedProfile.Id,TimeZoneSidKey='Europe/London',LocaleSidKey='en_GB',
+            LanguageLocaleKey='en_US',EmailEncodingKey='UTF-8');
+        insert caller;
+        Boolean isSandbox = [SELECT IsSandbox FROM Organization WITH SYSTEM_MODE LIMIT 1].IsSandbox;
+        System.runAs(caller) {
+            setFrontdoorTestConfig(null,null);
+            McpLightningOutService.testIsSandbox=null; // Exercise the real org query, not a stub.
+            Test.setMock(HttpCalloutMock.class,new JwtBootstrapMock());
+            Test.startTest();
+            McpLightningOutService.BootstrapConfig result=McpLightningOutService.createBootstrapConfig(config('example-component'));
+            Test.stopTest();
+            Assert.areEqual(isSandbox?'https://test.salesforce.com':'https://login.salesforce.com',McpLightningOutService.testJwtAudience);
+            Assert.isTrue(caller.Username.equalsIgnoreCase(McpLightningOutService.testJwtSubject));
+            Assert.isNotNull(result.frontdoorUrl);
+        }
+    }
+
     private class JwtRejectedMock implements HttpCalloutMock {
         public HttpResponse respond(HttpRequest request) {
             HttpResponse response=new HttpResponse();

@@ -12,6 +12,39 @@ public without sharing class McpDiagnostics {
         loadCorrelationId=(String)value;
     }
 
+    public static String bootstrapStage { get; private set; }
+    @TestVisible private static List<Map<String,Object>> bootstrapTrace = new List<Map<String,Object>>();
+
+    public static void beginBootstrapTrace() {
+        bootstrapStage=null;
+        bootstrapTrace.clear();
+    }
+
+    /** Records allowlisted bootstrap facts without DML before OAuth callouts. */
+    public static void traceBootstrap(String stage, Map<String,Object> facts) {
+        bootstrapStage = stage;
+        if (!isEnabled()) return;
+        Map<String,Object> trace = new Map<String,Object>{'stage'=>stage,'facts'=>facts};
+        bootstrapTrace.add(trace);
+        System.debug(LoggingLevel.INFO, 'MCP_BOOTSTRAP ' + JSON.serialize(trace));
+    }
+
+    /** Safe exception location only: never expose exception messages or request/response bodies. */
+    public static Map<String,Object> unexpectedDetails(Exception failure) {
+        if (!isEnabled()) return null;
+        return new Map<String,Object>{'stage'=>bootstrapStage,'exceptionType'=>failure.getTypeName(),'line'=>failure.getLineNumber()};
+    }
+
+    /** Persists the trace only after the final callout has completed. */
+    public static void persistBootstrapTrace(String configKey) {
+        if (!isEnabled() || bootstrapTrace.isEmpty()) return;
+        Entry entry = new Entry();
+        entry.stage='BOOTSTRAP_TRACE'; entry.operation='LIGHTNING_OUT_BOOTSTRAP'; entry.outcome='SUCCEEDED';
+        entry.configKey=configKey; entry.details=new Map<String,Object>{'steps'=>bootstrapTrace};
+        info(entry);
+        bootstrapTrace.clear();
+    }
+
     public class Entry {
         public String stage;
         public String operation;

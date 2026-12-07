@@ -102,3 +102,13 @@ Read `Details_JSON__c` for `origin`, `literalNull`, and `unavailable`. The strin
 The logger never intentionally stores access tokens, JWT assertions, Salesforce session IDs, upstream response bodies, or complete frontdoor URLs. Messages redact bearer-like values, `otp`, `access_token`, and `assertion` query values, then redact HTTP(S) URLs. Structured details are constructed internally from allowlisted operational values. Error-event message and details fields are limited to 255 characters; object records allow longer sanitized text.
 
 Treat diagnostic records as operational data: retain them only as long as needed, restrict access through Salesforce permissions and sharing, and delete them according to your organization's retention policy.
+
+## Portal bootstrap investigation
+
+With Logging Enabled, bootstrap writes `MCP_BOOTSTRAP` entries to an Apex debug trace for the authenticated external user. Stages identify community context, credential resolution, org-type lookup, username lookup, signing, JWT token request/response, single-access request, and frontdoor response. Username diagnostics compare `UserInfo.getUserName()` with the username selected for the JWT subject. Signing diagnostics include issuer, audience, and certificate name; the request-body preview always replaces the signed assertion with `[REDACTED]`. Frontdoor diagnostics contain only a presence flag and SHA-256 fingerprint.
+
+These pre-callout traces perform no DML. After successful bootstrap they are also saved as `BOOTSTRAP_TRACE` in Details JSON. Unexpected HTTP 500 responses include exception type, Apex line number, and last bootstrap stage in JSON-RPC error data only while logging is enabled. An `UNEXPECTED_EXCEPTION` error event records the same safe location; exception messages, signed assertions, bearer tokens, response bodies, and complete frontdoor URLs are excluded. Enable an Apex trace flag for the external user to inspect steps from a failed request.
+
+## Administrative access
+
+Use the **MCP App Bridge Admin** permission set to open the **MCP App Bridge Logs** application and review logs across users. The **MCP App Bridge User** set no longer grants direct diagnostic or session-object permissions. Telemetry generation remains internal and opt-in; configuration read access is shared because runtime discovery needs it. Metadata editing requires existing subscriber setup permissions.

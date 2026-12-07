@@ -77,6 +77,12 @@ Create an **MCP App Bridge Lightning Out 2.0** record:
 - Static Resource Name: `McpLightningOutHost`.
 - Display Name and Description: model-facing tool information.
 - Input Schema JSON: JSON Schema object describing public LWC inputs.
+- Community ID: optional Network ID for authenticated Experience Cloud execution.
+- Community Site Prefix: runtime `site-prefix` path for the linked community, such as `/partners`.
+- Community Authentication Base URL: optional exact HTTPS site authentication base, including its Visualforce path. Required for Builder/custom login pages.
+- ECA Consumer Key and ECA Certificate Name: optional pair overriding the core JWT settings for this tool.
+
+For installed metadata, these fields are `mcpapp__Community_Id__c`, `mcpapp__Community_Site_Prefix__c`, `mcpapp__Community_Auth_Url__c`, `mcpapp__ECA_Consumer_Key__c`, and `mcpapp__ECA_Certificate_Name__c`. See [community setup](SETUP.md#authenticated-experience-cloud-components).
 
 Only schema-declared input names cross into the component. Increment the resource URI version whenever the shared host behavior or component contract changes and clients could have cached the previous resource.
 
@@ -108,3 +114,33 @@ Model-invoked UI actions normally create a new widget. Do not design around muta
 ## Extension-package guidance
 
 Package your LWC, Apex controller, Lightning Out configuration record, and event mappings together. The bridge custom metadata types are public specifically so extension packages can contribute records. The target org must still create the Lightning Out app and populate its org-specific app ID after installation.
+
+## Multi-Framework applications
+
+The generic `lwcMultiFrameworkUiEmbedding` bundle exposes `appUrl` as a reactive public input and passes the validated HTTPS URL to `lightning-ui-embedding`. Missing or invalid URLs display a configuration message and do not mount an app. There is no hardcoded org or fallback application. App Builder and Experience Builder also expose the Target App URL property.
+
+The disabled `demo_multi_framework_app` metadata sample generates `open_demo_multi_framework_app` and uses the standard `McpLightningOutHost` resource. Replace its example URL in Input Schema JSON before enabling it:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appUrl": {
+      "type": "string",
+      "format": "uri",
+      "default": "https://example.my.salesforce.app/app/c__sample"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+The bridge explicitly applies property defaults when an argument is omitted; JSON Schema defaults do not apply themselves. Explicit arguments override defaults, including explicit null values. Required checks operate on the effective merged inputs, so a non-null default can satisfy a required property. Existing schemas without defaults keep their previous behavior. URL validation runs in the component; the bridge does not implement the full JSON Schema `format` vocabulary.
+
+For multiple apps, clone the LO2 configuration with a unique developer name, resource URI and display name, then set a different `appUrl.default` in each record. All records use `mcpapp-lwc-lwc-multi-framework-ui-embedding`; each can select its own Lightning Out app ID and community/ECA settings. Leave the input omitted when invoking the tool to use its configured target. The example domain is a placeholder, not a working app. Add the wrapper to the appropriate Lightning Out app and configure target-app access and the required Salesforce embedding/trusted-domain policies. Changing the URL does not provision access to another org. Republish a linked community after component changes.
+
+The optional `demo_multi_framework_user_shared` mapping forwards the existing `user_details_shared` event to chat. Its payload remains allowlisted and detached JSON. If another target app emits different events, supply its own wrapper event contract and metadata mappings. When cloning a tool that uses this event, clone the mapping and point Lightning Out Config to that tool record.
+
+The current `.forceignore` excludes `**/customMetadata/**`: ordinary source deploy/retrieve commands skip these records. Keep that intentional setting if your installation scripts manage configuration, or deploy the chosen records via a separate Metadata API bundle. Package inclusion must be checked against the package-build inputs rather than assumed from a successful component deployment.
+
+A LWC-to-host mapping with Host Action `REQUEST_DISPLAY_MODE` handles a detached JSON payload `{ "mode": "fullscreen" }` or `{ "mode": "inline" }` inside the shared widget. It uses the same host-capability checks as the widget display toggle, without a server call. The client mapping includes `hostAction`; hosts may decline or not advertise a requested mode. This requests MCP widget display mode, not browser fullscreen.

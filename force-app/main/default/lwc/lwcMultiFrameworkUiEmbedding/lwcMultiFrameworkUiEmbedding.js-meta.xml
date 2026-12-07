@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Multi-Framework Embed</masterLabel>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__AppPage">
+            <property name="appUrl" type="String" label="Target App URL" description="Complete HTTPS URL of the Multi-Framework application to embed."/>
+        </targetConfig>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="appUrl" type="String" label="Target App URL" description="Complete HTTPS URL of the Multi-Framework application to embed."/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

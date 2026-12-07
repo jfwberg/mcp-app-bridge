@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## API Enabled is unchecked after package installation
+
+The tested managed 0.16.0.1 installation lacked API Enabled on `McpAppBridgeApiUser` despite the source granting it. Salesforce rejected a direct update with `CANNOT_MODIFY_MANAGED_OBJECT`. Deploy the subscriber-owned permission set from `subscriber-setup` using `sf project deploy start --metadata-dir subscriber-setup --target-org <org>`, then assign `McpAppBridgeApiEnabled` to users requiring API access. Verify API Enabled on the companion set; the original managed set remains unchanged. This grants no API Only User restriction or additional bridge access.
+
 ## Teams Lightning Out fails with invalid target origin 'null'
 
 **Local modified loader option (26 October 2026):** enable **LO2 JS From Static Resource** (`LO2_JS_FROM_STATIC_RESOURCE__c`) on **Setup → Custom Metadata Types → MCP App Bridge Core Configuration → Manage Records → Default**. This embeds the packaged `McpLo2Modified` JavaScript in the authenticated MCP HTML response; it does not fetch the static-resource URL from the browser. The setting is subscriber-controlled and defaults to false; disabled uses Salesforce's hosted latest loader. Start a fresh widget load after saving. Turn it off and start another fresh load to return to the hosted version.
@@ -120,7 +124,7 @@ The outer MCP client must allow the Salesforce My Domain origin in its `frame-sr
 
 This is not identified by a host CSP message. The widget or bridge returns a bootstrap error, and diagnostic logging shows the failure before a validated frontdoor milestone. Check the error category and stage: JWT exchange, single-access exchange, frontdoor validation, Lightning Out application ID, and component configuration are Salesforce-side or bridge-side concerns. Follow [A fresh Salesforce UI session was not returned](#a-fresh-salesforce-ui-session-was-not-returned) and [JWT interface authentication fails](#jwt-interface-authentication-fails).
 
-Do not classify a frontdoor URL as invalid merely because the browser refused to frame it. When the log shows successful single-access exchange and frontdoor validation, the URL was generated and validated successfully; a later CSP error belongs to the embedding host.
+Do not classify a frontdoor URL as invalid merely because the browser refused to frame it. When the log shows successful single-access exchange and frontdoor validation, the URL was generated and validated successfully; a later CSP error must be classified by directive: host `frame-src` policy or Salesforce `frame-ancestors` policy. A redirect to a login/error page can also make CSP a secondary symptom.
 
 ### Host blocks all frames
 
@@ -134,17 +138,17 @@ Framing 'https://your-domain.my.salesforce.com/' violates the following Content 
 
 ## JWT interface authentication fails
 
-When the core record contains an ECA Consumer Key and ECA Certificate Name, the bridge uses JWT bearer flow before creating the frontdoor URL. Bootstrap errors identify the failing stage:
+When the selected per-tool, optional core Frontdoor, or existing core ECA pair is configured, the bridge uses JWT bearer flow before creating the frontdoor URL. Bootstrap errors identify the failing stage:
 
-- `JWT_CONFIGURATION_ERROR`: one of the two core metadata values is missing.
+- `JWT_CONFIGURATION_ERROR`: the selected key/certificate pair is incomplete (per-tool, optional core Frontdoor, or existing core ECA).
 - `JWT_SIGNING_ERROR`: the certificate developer name is incorrect or Apex cannot use the certificate.
-- `JWT_TOKEN_UNREACHABLE`: Salesforce's token endpoint could not be reached.
+- `JWT_TOKEN_UNREACHABLE`: Apex could not complete the token callout. Check Remote Site Settings for the actual token endpoint; allowing My Domain alone does not authorize the community domain. Also check endpoint availability and the external user's Apex debug trace for the callout exception.
 - `JWT_TOKEN_REJECTED`: verify the consumer key, uploaded certificate, JWT Bearer Flow setting, ECA policy, and current user's pre-authorization.
-- `JWT_TOKEN_INVALID_RESPONSE`: the token endpoint did not return both `access_token` and `instance_url`.
+- `JWT_TOKEN_INVALID_RESPONSE`: the response could not be parsed or lacks required token values: `access_token` always, plus `instance_url` for org tools. Community tools retain the configured site base.
 
 The bridge deliberately does not include the signed assertion, access token, or Salesforce token-response body in these errors.
 
-For JWT bearer flow, the bridge derives the assertion audience from `Organization.IsSandbox`: `https://test.salesforce.com` for sandbox and scratch orgs, otherwise `https://login.salesforce.com`. The token request itself uses the current org's My Domain. An `invalid_client` response normally means the configured consumer key does not identify the JWT-enabled ECA in that org.
+For org JWT bearer flow, the bridge derives the assertion audience from `Organization.IsSandbox`: `https://test.salesforce.com` for sandbox and scratch orgs, otherwise `https://login.salesforce.com`. The org token request uses the current org's My Domain. Community tools instead use the configured site authentication base for both audience and token endpoint, and skip the Organization query. An `invalid_client` response normally means the configured consumer key does not identify the JWT-enabled ECA in that org.
 
 ## Historical external LO2 static resource blocked by script-src
 
@@ -169,3 +173,48 @@ In the tested Chrome Incognito session, a frame navigation toward `https://www.s
 Chrome blocks third-party cookies in Incognito by default. Use its host-site cookie control to allow them where permitted, reload, and launch a fresh widget. See [Chrome's cookie instructions](https://support.google.com/chrome/answer/95647?hl=en). If it still fails, inspect DevTools Issues, blocked-cookie reasons, and document-request redirects. Capture status, Location, and final destination; redact credentials and frontdoor tokens.
 
 MCP OAuth refresh tokens authenticate server calls; they do not log the browser into the nested Salesforce frame. Existing Salesforce logins can mask this distinction. For regression checks, use clean sessions with the intended cookie policy and a fresh widget/frontdoor URL every time. Compare enabled and disabled loader modes separately rather than assuming a cache clear fixes authentication.
+
+## Community bootstrap failures
+
+- `COMMUNITY_CONFIGURATION_ERROR`: verify a 0DB Network ID, enabled Digital Experiences, and the exact HTTPS authentication base. Builder/custom login pages need the explicit base including the actual Visualforce site path; do not infer it from the public site URL.
+- `COMMUNITY_ACCESS_DENIED`: the current Apex user must be a member of the configured Network. This check runs before token exchange.
+- `JWT_CONFIGURATION_ERROR`: community tools require a consumer key and certificate name. Supply both per-tool overrides or leave both blank to inherit the core pair.
+- `JWT_TOKEN_UNREACHABLE`: first check for an active Remote Site Setting covering the community authentication base. A working external OAuth testing tool does not establish that Apex callouts are allowed. See [community setup](SETUP.md#authenticated-experience-cloud-components).
+- `JWT_TOKEN_REJECTED`: verify the community audience/token base, ECA certificate, JWT flow, and current external-user pre-authorization.
+- `UI_SESSION_UNREACHABLE`: check subscriber Remote Site Settings for the community origin as well as endpoint availability.
+- `UI_SESSION_INVALID_FRONTDOOR`: the returned frontdoor must use the selected site path or its specific `vforcesite` variant, on the same HTTPS origin, with a nonempty `otp` parameter. Arbitrary paths on the same domain are rejected.
+
+An org-only `instance_url` in a community token response is expected to be ignored for frontdoor routing. Never log assertions, access tokens, upstream response bodies, or complete frontdoor URLs. Anonymous guest access is not implemented by this flow.
+
+For community components that authenticate but fail to render, verify the Lightning Out app uses CLWR runtime and is linked to the intended published community. Configure its app ID and Community Site Prefix (for example `/partners`) on the tool. A correct frontdoor alone does not supply this runtime setting in every configuration. Keep the hosted loader on the org My Domain; do not use the community `/lightning-out` page as the loader base.
+
+## Community widget hangs after successful bootstrap
+
+If the widget stays on **Loading authenticated Salesforce interface...** even though `bootstrap_lightning_out` returns `authenticated: true` and a frontdoor URL:
+
+1. Check the exact **App ID** on the selected bridge configuration. It must identify a **CLWR Lightning Out app**, not a Core-runtime app.
+2. Open that CLWR app and confirm it is **linked to the matching community** used by the configuration's Community ID, authentication base and site prefix. Another CLWR app linked to a different site is not sufficient.
+3. Confirm the configured component is included in that app, and the Community Site Prefix matches the linked site's public runtime path.
+4. After correcting the configuration, open a fresh widget with a fresh frontdoor URL. Republish the community if its published component configuration changed.
+
+A successful JWT exchange and frontdoor response validate the authentication steps; they do not validate the app's runtime or community linkage. The wrong app ID/runtime or linked community can leave the widget waiting without a visible component error. Check this before treating the hang as an Apex-controller or business-data permission problem.
+
+## Community component remains on the previous version
+
+In the verified CLWR community setup, deploying an updated LWC was not sufficient: republishing the linked Experience Cloud site made the new component available. After component changes, republish the community, refresh cached MCP discovery/resource metadata if changed, and open a fresh widget with a fresh frontdoor. A versioned MCP resource URI refreshes the bridge HTML contract; it does not republish the community component bundle. Confirm the intended app ID, linked site and site-prefix before changing permissions to troubleshoot an old visual.
+
+## External user opens an org-configured tool
+
+A community user may invoke a tool with no Community ID. This intentionally selects the org authentication route; it does not infer a community from the caller. The org sandbox/production routing lookup reads only `Organization.IsSandbox` in explicit system mode, so setup-object permissions do not produce a generic 500. The JWT subject comes directly from `UserInfo.getUserName()` without a User query. If org context cannot be resolved, bootstrap returns `ORG_CONTEXT_UNAVAILABLE` with a controlled recovery message.
+
+This does not grant an external user access to an internal runtime. Salesforce still enforces the selected ECA, license, authorization and runtime access. Use a correctly linked CLWR app and community configuration when community rendering is required. Older packages can report `System.QueryException` at `ORG_TYPE_LOOKUP`; upgrade to the version containing this fix.
+
+## Resize drag stops over a Multi-Framework application
+
+Multi-Framework embedding adds another iframe beneath Lightning Out. The shared widget isolates the embed area in its own stacking context and keeps the resize bar above it. During a drag, a temporary transparent shield covers the embedded content and prevents pointer interception. Protection is removed on pointer release/cancellation, lost capture, window blur, or fullscreen entry. Capture-phase window release listeners, a mouse-up fallback, and zero-button movement recovery also clear a missed release; Escape cancels an active drag. Screen coordinates keep the drag baseline stable if the outer host moves its iframe while resizing. The resize handle also disables touch scrolling/selection while dragging; keyboard resizing remains supported.
+
+After upgrading, start a fresh widget to load the latest host HTML. Test dragging upward across the embedded app, downward, and with touch; confirm the embedded app becomes interactive again after release. If keyboard resizing works but pointer dragging still fails, inspect overlays and the pointer event target in the test host. If the widget sends `ui/notifications/size-changed` but its outer frame does not change size, investigate the MCP host response separately. This hardening has automated pointer-lifecycle coverage; actual nested MFWA/browser behavior still needs reproduction testing.
+
+## Fullscreen leaves unused space below the component
+
+Fullscreen hides the inline resize handle and should fill the host-assigned container. The tester must resize its actual widget iframe to fill its fullscreen area, not just expand a surrounding modal. Send updated `hostContext.containerDimensions.height` with a fixed height when appropriate; the widget uses that height, or its own viewport when no fixed height is supplied. Inline height must not be reapplied while fullscreen. The Multi-Framework wrapper fills its Lightning Out viewport and stretches `lightning-ui-embedding` along with it; target applications can still impose their own internal layout constraints. Republish the community after deploying wrapper CSS and open a fresh widget.

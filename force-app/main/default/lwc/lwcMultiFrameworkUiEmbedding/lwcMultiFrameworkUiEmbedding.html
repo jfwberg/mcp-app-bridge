@@ -1,0 +1,12 @@
+<template>
+    <template lwc:if={embeddedAppUrl}>
+        <lightning-ui-embedding
+            src={embeddedAppUrl}
+            onuser_details_shared={handleUserDetailsShared}
+            title="Salesforce Multi-Framework app"
+        ></lightning-ui-embedding>
+    </template>
+    <template lwc:else>
+        <div class="slds-p-around_medium slds-text-color_weak" role="status">{errorMessage}</div>
+    </template>
+</template>

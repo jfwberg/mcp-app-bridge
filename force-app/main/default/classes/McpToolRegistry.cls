@@ -53,6 +53,15 @@ public with sharing class McpToolRegistry {
             ? (Map<String,Object>)schema.get('properties')
             : new Map<String,Object>();
         Map<String,Object> result = new Map<String,Object>();
+        // JSON Schema defaults are annotations; apply them explicitly for omitted inputs.
+        for (String key : properties.keySet()) {
+            Map<String,Object> propertySchema = (Map<String,Object>)properties.get(key);
+            if (!args.containsKey(key) && propertySchema != null && propertySchema.containsKey('default')) {
+                Object value = propertySchema.get('default');
+                validateConfiguredInput(key, value, propertySchema);
+                result.put(key, value);
+            }
+        }
         for (String key : args.keySet()) {
             if (!properties.containsKey(key)) throw new McpProtocolException(-32602, 400, 'Unsupported component input: ' + key + '.');
             validateConfiguredInput(key, args.get(key), (Map<String,Object>)properties.get(key));
@@ -61,7 +70,7 @@ public with sharing class McpToolRegistry {
         List<Object> required = schema.get('required') instanceof List<Object> ? (List<Object>)schema.get('required') : new List<Object>();
         for (Object requiredKey : required) {
             String key = String.valueOf(requiredKey);
-            if (!args.containsKey(key) || args.get(key) == null) throw new McpProtocolException(-32602, 400, 'Required component input is missing: ' + key + '.');
+            if (!result.containsKey(key) || result.get(key) == null) throw new McpProtocolException(-32602, 400, 'Required component input is missing: ' + key + '.');
         }
         return result;
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ECA_Certificate_Name__c</fullName>
+    <description>Optional per-tool Salesforce certificate developer name. Set together with the ECA consumer key.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>ECA Certificate Name</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>
