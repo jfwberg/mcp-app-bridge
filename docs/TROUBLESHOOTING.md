@@ -1,5 +1,13 @@
 # Troubleshooting
 
+## Multi-Framework app sometimes reports an empty appUrl on initial load
+
+The target starts in the tool configuration's `Input_Schema_JSON__c`, at `properties.appUrl.default`. The open-tool response applies defaults to omitted arguments and returns `structuredContent.componentInputs.appUrl`. The host forwards that result to the widget, which assigns the `appUrl` property and `app-url` attribute to the Lightning Out component.
+
+Previously the widget waited at most one second for host inputs, and even an empty input notification ended that wait. A delayed tool result could therefore leave the component without a URL at first mount. The updated bootstrap also returns `_meta["mcpapp/bootstrap"].componentInputDefaults`; the widget merges these defaults underneath received inputs before mounting. This avoids depending on the host's notification timing for configured defaults.
+
+Check the actual open-tool arguments as well: `{"appUrl":""}` explicitly overrides the default with an empty string. Send `{}` to use the configured target. If a nonempty URL is present in the open-tool response but missing in the bootstrap defaults, check the config key and installed bridge version. The fix requires both the updated Apex registry and widget static resource; it does not require changing the embedded application.
+
 ## API Enabled is unchecked after package installation
 
 The tested managed 0.16.0.1 installation lacked API Enabled on `McpAppBridgeApiUser` despite the source granting it. Salesforce rejected a direct update with `CANNOT_MODIFY_MANAGED_OBJECT`. Deploy the subscriber-owned permission set from `subscriber-setup` using `sf project deploy start --metadata-dir subscriber-setup --target-org <org>`, then assign `McpAppBridgeApiEnabled` to users requiring API access. Verify API Enabled on the companion set; the original managed set remains unchanged. This grants no API Only User restriction or additional bridge access.

@@ -1,5 +1,18 @@
 @IsTest
 private class McpInputDefaultsTest {
+    @IsTest static void shouldSupplyBootstrapDefaultsWithoutRequiringHostArguments() {
+        McpLightningOutConfig config = new McpLightningOutConfig();
+        config.inputSchemaJson = '{"type":"object","properties":{"appUrl":{"type":"string","default":"https://example.com/app"},"recordId":{"type":"string"}},"required":["recordId"]}';
+        Map<String,Object> defaults = McpToolRegistry.configuredInputs(config, new Map<String,Object>(), false);
+        Assert.areEqual('https://example.com/app', defaults.get('appUrl'));
+        Assert.isFalse(defaults.containsKey('recordId'));
+        try {
+            McpToolRegistry.configuredInputs(config, new Map<String,Object>(), true);
+            Assert.fail('Render calls must still require recordId.');
+        } catch (McpProtocolException expected) {
+            Assert.areEqual(-32602, expected.code);
+        }
+    }
     private static void setup(String schema) {
         McpEventMappingConfig.testMappings = new List<McpEventMappingConfig>();
         McpLightningOutConfig.testRecords = new List<MCP_App_Bridge_LO2_Config__mdt>{

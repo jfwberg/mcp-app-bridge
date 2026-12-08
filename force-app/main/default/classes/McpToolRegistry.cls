@@ -48,6 +48,10 @@ public with sharing class McpToolRegistry {
     }
 
     private static Map<String,Object> configuredInputs(McpLightningOutConfig config, Map<String,Object> args) {
+        return configuredInputs(config, args, true);
+    }
+
+    @TestVisible private static Map<String,Object> configuredInputs(McpLightningOutConfig config, Map<String,Object> args, Boolean checkRequired) {
         Map<String,Object> schema = parseInputSchema(config.inputSchemaJson);
         Map<String,Object> properties = schema.get('properties') instanceof Map<String,Object>
             ? (Map<String,Object>)schema.get('properties')
@@ -70,7 +74,7 @@ public with sharing class McpToolRegistry {
         List<Object> required = schema.get('required') instanceof List<Object> ? (List<Object>)schema.get('required') : new List<Object>();
         for (Object requiredKey : required) {
             String key = String.valueOf(requiredKey);
-            if (!result.containsKey(key) || result.get(key) == null) throw new McpProtocolException(-32602, 400, 'Required component input is missing: ' + key + '.');
+            if (checkRequired && (!result.containsKey(key) || result.get(key) == null)) throw new McpProtocolException(-32602, 400, 'Required component input is missing: ' + key + '.');
         }
         return result;
     }
@@ -144,6 +148,8 @@ public with sharing class McpToolRegistry {
         try {
             McpLightningOutService.BootstrapConfig config = McpLightningOutService.createBootstrapConfig(lightningConfig);
             Map<String,Object> bootstrap = (Map<String,Object>)JSON.deserializeUntyped(JSON.serialize(config));
+            // Defaults must reach the widget even when host tool-result notifications arrive late.
+            bootstrap.put('componentInputDefaults', configuredInputs(lightningConfig, new Map<String,Object>(), false));
             return new Map<String,Object>{
                 'content' => new List<Object>{new Map<String,Object>{'type' => 'text', 'text' => 'Lightning Out session created.'}},
                 'structuredContent' => new Map<String,Object>{'authenticated' => true}, '_meta' => new Map<String,Object>{'mcpapp/bootstrap' => bootstrap}, 'isError' => false
