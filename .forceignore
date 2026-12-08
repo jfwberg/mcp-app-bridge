@@ -23,3 +23,5 @@ node_modules/
 **/externalCredentials/**
 **/namedCredentials/**
 **/remoteSiteSettings/**
+**/dashboards/**
+**/roles/**

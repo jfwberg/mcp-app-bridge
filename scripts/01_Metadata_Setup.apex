@@ -1,8 +1,10 @@
+/*
 - Add second ECA
 - Add remote site setting for for the site URL
 - Split in 2, a
 - MCP_App_Bridge_Community_Site_URL
 - MCP App Bridge For Communities LO2 App --> In second iteration
+*/
 
 /**
  * @author      Justus van den Berg (jfwberg@gmail.com)
