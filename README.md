@@ -45,7 +45,7 @@ Salesforce does expose the `/.well-known/openid-configuration` endpoint which so
 
 ## Package Info
 
-**Managed Package v68.0 - 0.13** `/packaging/installPackage.apexp?p0=04tP3000002LdrdIAC`
+**Managed Package v68.0 - 0.17** [Install MCP App Bridge 0.17.0-1](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP3000002Ni8rIAC)
 
 ## Start here
 
