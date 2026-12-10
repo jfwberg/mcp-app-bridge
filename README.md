@@ -47,6 +47,18 @@ Salesforce does expose the `/.well-known/openid-configuration` endpoint which so
 
 **Managed Package v68.0 - 0.17** [Install MCP App Bridge 0.17.0-1](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP3000002Ni8rIAC)
 
+To install directly in your org, replace `<MY_DOMAIN>` with your Salesforce org's hostname:
+
+```text
+https://<MY_DOMAIN>/packaging/installPackage.apexp?p0=04tP3000002Ni8rIAC
+```
+
+To install with Salesforce CLI, replace `<ORG_ALIAS>` with your authenticated target org's alias or username:
+
+```powershell
+sf package install --package 04tP3000002Ni8rIAC --target-org <ORG_ALIAS> --wait 30
+```
+
 ## Start here
 
 1. Install the package and assign **MCP App Bridge User** (or **Admin** for operators). Add **MCP App Bridge API User** when API Enabled is not already granted by the profile or another set.
