@@ -67,6 +67,7 @@ private class McpDiagnosticsTest {
     }
 
     @IsTest static void shouldAcceptOnlyKnownWidgetMilestones() {
+        McpCollectionTestData.useCollection(new Set<String>{'demo'});
         McpDiagnostics.testEnabled=true;
         McpLightningOutConfig.testRecords=new List<MCP_App_Bridge_LO2_Config__mdt>{
             new MCP_App_Bridge_LO2_Config__mdt(DeveloperName='demo',Enabled__c=true,App_Id__c='1Us000000000001AAA',Component_Name__c='example-demo',Resource_Uri__c='ui://example/demo',Static_Resource_Name__c='McpLightningOutHost',Display_Name__c='Demo')

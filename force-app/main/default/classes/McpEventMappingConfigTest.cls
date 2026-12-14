@@ -5,7 +5,7 @@ private class McpEventMappingConfigTest {
         MCP_App_Bridge_Event_Mapping__mdt packagedRecord = [
             SELECT DeveloperName, Lightning_Out_Config__r.DeveloperName, Direction__c,
                 LWC_Event_Name__c, Host_Action__c, LLM_Instructions__c, Max_Payload_Characters__c,
-                MCP_Tool_Name__c, Tool_Title__c, Tool_Description__c, Input_Schema_JSON__c
+                MCP_Tool_Name__c, Tool_Title__c, Tool_Description__c, Input_Schema_JSON__c, Required_Custom_Permission__c
             FROM MCP_App_Bridge_Event_Mapping__mdt
             WHERE DeveloperName = 'demo_records_created'
             LIMIT 1

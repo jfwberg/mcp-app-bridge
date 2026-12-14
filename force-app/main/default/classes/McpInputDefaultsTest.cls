@@ -14,6 +14,7 @@ private class McpInputDefaultsTest {
         }
     }
     private static void setup(String schema) {
+        McpCollectionTestData.useCollection(new Set<String>{'app_one'});
         McpEventMappingConfig.testMappings = new List<McpEventMappingConfig>();
         McpLightningOutConfig.testRecords = new List<MCP_App_Bridge_LO2_Config__mdt>{
             new MCP_App_Bridge_LO2_Config__mdt(DeveloperName='app_one',Display_Name__c='App One',Input_Schema_JSON__c=schema)

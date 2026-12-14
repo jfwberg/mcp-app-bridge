@@ -18,6 +18,7 @@ public with sharing class McpModernProtocolService {
     }
 
     public Object dispatch(Map<String,Object> request, RestRequest httpRequest) {
+        McpCollectionContext.requireCollection();
         String method = (String)request.get('method');
         Map<String,Object> params = request.get('params') instanceof Map<String,Object>
             ? (Map<String,Object>)request.get('params') : new Map<String,Object>();

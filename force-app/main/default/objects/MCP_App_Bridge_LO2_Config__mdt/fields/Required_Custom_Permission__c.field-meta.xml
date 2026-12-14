@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Required_Custom_Permission__c</fullName><fieldManageability>SubscriberControlled</fieldManageability><description>Optional custom permission API name required for the current caller. Blank adds no permission requirement. Invalid or ungranted permissions deny access.</description><label>Required Custom Permission</label><length>255</length><type>Text</type></CustomField>

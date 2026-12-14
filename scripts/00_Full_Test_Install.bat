@@ -22,7 +22,8 @@ call sf org assign permset --name "Mcp_Admin_Friend"
 call sf org assign permset --name "Lightweight_SOAP_Util"
 
 REM Setup The Metadata
-call sf apex run --file "00_Metadata_Setup.apex"
+call sf apex run --file "%~dp001_Metadata_Setup_01.apex"
+call sf apex run --file "%~dp001_Metadata_Setup_02.apex"
 
 REM Open the org 
 call sf org open --target "/lightning/setup/ManageExternalClientApplication/home"

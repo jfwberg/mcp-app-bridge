@@ -47,7 +47,7 @@ global with sharing class McpRestEndpoint {
         RestContext.response.responseBody=Blob.valueOf(JSON.serialize(new Map<String,Object>{'error'=>'method_not_allowed'}));
         logRequest('FAILED',null,'GET',null,405,0,'SSE_NOT_SUPPORTED','Standalone SSE stream is not supported.');
     }
-    @HttpDelete global static void doDelete(){ prepare(false); try{ new McpLifecycleService().terminate(RestContext.request); RestContext.response.statusCode=204; }catch(McpProtocolException controlled){ writeError(null,controlled.code,controlled.getMessage(),controlled.data,controlled.httpStatus); } }
+    @HttpDelete global static void doDelete(){ prepare(false); try{ McpCollectionContext.requireCollection(); new McpLifecycleService().terminate(RestContext.request); RestContext.response.statusCode=204; }catch(McpProtocolException controlled){ writeError(null,controlled.code,controlled.getMessage(),controlled.data,controlled.httpStatus); } }
     private static void validateTransport(RestRequest request){
         String contentType=getHeaderIgnoreCase(request,'Content-Type');
         if(contentType==null||!contentType.toLowerCase().startsWith('application/json')) throw new McpProtocolException(-32600,415,'Content-Type must be application/json.');

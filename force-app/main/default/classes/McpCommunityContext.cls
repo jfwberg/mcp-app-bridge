@@ -1,4 +1,4 @@
-/** Resolves subscriber-configured site context without depending on optional Network schema. */
+/** Derives site authentication from the configured Network, with an optional administrator override. */
 public with sharing class McpCommunityContext {
     @TestVisible private static String testLoginUrl;
     @TestVisible private static Boolean testIsMember;
@@ -70,11 +70,13 @@ public with sharing class McpCommunityContext {
             }
             Url login = new Url(loginUrl);
             String path = login.getPath().removeEnd('/');
-            // Builder/custom login pages do not identify the Visualforce auth base.
-            if (!path.endsWith('/login') || path.endsWith('/s/login')) {
+            // Preserve Salesforce's community host and prefix, removing only known login routes.
+            // Custom login paths remain ambiguous and require the administrator override.
+            String loginSuffix = path.endsWith('/s/login') ? '/s/login' : '/login';
+            if (!path.endsWith(loginSuffix)) {
                 failConfiguration();
             }
-            return validateBase(login.getProtocol() + '://' + login.getAuthority() + path.removeEnd('/login'));
+            return validateBase(login.getProtocol() + '://' + login.getAuthority() + path.removeEnd(loginSuffix));
         } catch (Exception invalidLogin) {
             failConfiguration();
         }
@@ -117,7 +119,7 @@ public with sharing class McpCommunityContext {
 
     private static void failConfiguration() {
         throw new McpProtocolException(-32603, 503,
-            'Community authentication is not configured correctly. Verify the Community ID and HTTPS authentication base URL, including the site path.',
+            'Community authentication is not configured correctly. Verify the Community ID. If its authentication base cannot be derived, set Community Auth Base URL Override to the verified HTTPS site base.',
             'COMMUNITY_CONFIGURATION_ERROR');
     }
 }

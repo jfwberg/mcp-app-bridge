@@ -14,7 +14,7 @@
                 <behavior>Required</behavior>
                 <field>DeveloperName</field>
             </layoutItems>
-        </layoutColumns>
+        <layoutItems><behavior>Edit</behavior><field>Required_Custom_Permission__c</field></layoutItems></layoutColumns>
         <layoutColumns>
             <layoutItems>
                 <behavior>Edit</behavior>

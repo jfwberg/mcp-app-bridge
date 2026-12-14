@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Collection__c</fullName><fieldManageability>SubscriberControlled</fieldManageability><label>Collection</label><referenceTo>MCP_App_Bridge_Collection__mdt</referenceTo><relationshipLabel>Collection Members</relationshipLabel><relationshipName>Collection_Members</relationshipName><required>true</required><type>MetadataRelationship</type></CustomField>

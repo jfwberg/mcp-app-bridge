@@ -1,5 +1,9 @@
 # Managed-package release checklist
 
+## Current release: 0.18.0.1
+
+Released package `04tP3000002OkyDIAS` is recorded as `MCP App Bridge@0.18.0-1` in `sfdx-project.json`. Salesforce's package report confirms release status, validation performed, and 92% Apex coverage. See [release notes and install links](RELEASE-0.18.md). Collection URLs are a breaking change; include the [migration checklist](COLLECTIONS.md#upgrade-and-validation) with upgrade communications.
+
 ## Teams local modified loader
 
 The package includes `McpLo2Modified` and the subscriber-controlled **LO2 JS From Static Resource** core metadata checkbox. Keep its packaged Default value false so Salesforce's hosted latest loader remains the default. Subscribers can enable the local modified LO2 2.2.5 loader for Teams srcdoc origin failures, then start a fresh widget load. Preserve upstream license notices and rebuild both loader copies together when updating the pinned version. Teams and Slack rendering was confirmed in clean Firefox sessions on 23 November 2026. Repeat those checks against the new candidate package; historical results do not validate a new installation. See [Teams diagnosis](TROUBLESHOOTING.md#teams-lightning-out-fails-with-invalid-target-origin-null) and [loader maintenance](LO2-LOCAL-MODIFIED.md).

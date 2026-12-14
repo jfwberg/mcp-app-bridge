@@ -17,6 +17,7 @@ Build a clear, packageable LWC that obeys the bridge contract. Read [references/
 6. For host-to-LWC communication, listen for the exact event named by the inbound mapping and add/remove the same bound DOM event handler during component lifecycle. The shared host dispatches that DOM event when its configured MCP action tool runs.
 7. Add Apex only when Salesforce data access or mutation requires it. Validate object and field names with describe information, enforce CRUD/FLS, and return simple serializable DTOs.
 8. Generate namespaced metadata for an extension project: all installed bridge objects and fields use `mcpapp__`. Do not prefix the extension LWC's own namespace with `mcpapp__`.
+   Include an explicit enabled collection membership for each intended connection using `generate-mcpapp-metadata`. Collection endpoints are mandatory; membership includes the app's permitted action tools. Optional collection, app, and event custom permissions combine with AND and do not replace backend CRUD/FLS checks.
 9. Test input parsing, error handling, event payloads, and Apex behavior; perform a check-only deployment when possible.
 
 ## Boundaries

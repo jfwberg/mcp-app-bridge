@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>MCP_App_Bridge_Demos_Collection</name>
+    </customPermissions>
+    <description>Grants access to the MCP App Bridge demos collection. Assign alongside the bridge runtime and required ECA access permission sets.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>MCP App Bridge - Demos</label>
+</PermissionSet>

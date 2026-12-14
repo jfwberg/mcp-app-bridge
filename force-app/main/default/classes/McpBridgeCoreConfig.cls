@@ -22,7 +22,8 @@ public with sharing class McpBridgeCoreConfig {
             ? testRecord
             : MCP_App_Bridge_Core_Config__mdt.getInstance('Default');
         String origin = URL.getOrgDomainUrl().toExternalForm();
-        value.endpointUrl = origin + '/services/apexrest/mcpapp/mcp';
+        String prefix = MCP_App_Bridge_Core_Config__mdt.SObjectType.getDescribe().getName().substringBefore('MCP_App_Bridge_Core_Config__mdt');
+        value.endpointUrl = origin + '/services/apexrest/' + (String.isBlank(prefix) ? '' : prefix.removeEnd('__') + '/') + 'mcp';
         value.authorizationIssuer = origin;
         if (record == null) {
             return value;

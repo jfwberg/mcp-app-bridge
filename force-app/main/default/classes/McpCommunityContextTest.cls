@@ -22,24 +22,26 @@ private class McpCommunityContextTest {
     }
     private class CommunityMock implements HttpCalloutMock {
         private Boolean wrongFrontdoor;
+        private String expectedBase = SITE_BASE;
         private Integer calls = 0;
         CommunityMock(Boolean wrongFrontdoor) { this.wrongFrontdoor = wrongFrontdoor; }
+        CommunityMock(Boolean wrongFrontdoor, String expectedBase) { this.wrongFrontdoor = wrongFrontdoor; this.expectedBase = expectedBase; }
         public HttpResponse respond(HttpRequest request) {
             calls++;
             Assert.areEqual('POST', request.getMethod());
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             if (calls == 1) {
-                Assert.areEqual(SITE_BASE + '/services/oauth2/token', request.getEndpoint());
+                Assert.areEqual(expectedBase + '/services/oauth2/token', request.getEndpoint());
                 Assert.isTrue(request.getBody().contains('signed-community-assertion'));
                 // instance_url intentionally lacks the community path: it must not control routing.
                 response.setBody('{"access_token":"community-token","instance_url":"https://example.my.salesforce.com"}');
             } else {
                 Assert.areEqual(2, calls);
-                Assert.areEqual(SITE_BASE + '/services/oauth2/lightningoutsingleaccess', request.getEndpoint());
+                Assert.areEqual(expectedBase + '/services/oauth2/lightningoutsingleaccess', request.getEndpoint());
                 Assert.areEqual('Bearer community-token', request.getHeader('Authorization'));
                 Assert.areEqual('', request.getBody());
-                String frontdoorBase = wrongFrontdoor ? 'https://example.my.site.com/other' : SITE_BASE;
+                String frontdoorBase = wrongFrontdoor ? 'https://example.my.site.com/other' : expectedBase;
                 response.setBody(JSON.serialize(new Map<String,Object>{'frontdoor_uri'=>frontdoorBase+'/secur/frontdoor.jsp?otp=fresh'}));
             }
             return response;
@@ -106,17 +108,73 @@ private class McpCommunityContextTest {
             Assert.areEqual(0, Limits.getCallouts());
         }
     }
-    @IsTest static void shouldRequireOverrideForBuilderLogin() {
+    @IsTest static void shouldDeriveBuilderLoginAndHonorExplicitOverride() {
         McpLightningOutConfig config = config();
         McpCommunityContext.testLoginUrl = 'https://example.my.site.com/portal/s/login';
+        Assert.areEqual('https://example.my.site.com/portal', McpCommunityContext.authenticationBase(config));
+        Assert.areEqual('https://example.my.site.com/portal', McpCommunityContext.resourceAuthenticationBase(config));
+        config.communityAuthUrl = SITE_BASE + '/';
+        Assert.areEqual(SITE_BASE, McpCommunityContext.authenticationBase(config), 'Explicit administrator override takes precedence.');
+    }
+    @IsTest static void shouldExchangeAgainstDerivedBuilderBase() {
+        McpLightningOutConfig config = config(); jwtSettings();
+        String base='https://example.my.site.com/portal';
+        McpCommunityContext.testLoginUrl=base+'/s/login';
+        Test.setMock(HttpCalloutMock.class,new CommunityMock(false,base));
+        McpLightningOutService.BootstrapConfig result=McpLightningOutService.createBootstrapConfig(config);
+        Assert.areEqual(base,McpLightningOutService.testJwtAudience);
+        Assert.areEqual(base+'/secur/frontdoor.jsp?otp=fresh',result.frontdoorUrl);
+        Assert.isNull(config.communityAuthUrl,'No URL override is needed for a standard Builder route.');
+    }
+    @IsTest static void shouldDeriveRootAndPrefixedStandardLoginUrls() {
+        McpLightningOutConfig config = config();
+        Map<String,String> routes = new Map<String,String>{
+            'https://example.my.site.com/login'=>'https://example.my.site.com',
+            'https://example.my.site.com/s/login'=>'https://example.my.site.com',
+            'https://example.my.site.com/portal/login/'=>'https://example.my.site.com/portal',
+            'https://example.my.site.com/portal/s/login/'=>'https://example.my.site.com/portal',
+            'https://customers.example.com/support/s/login'=>'https://customers.example.com/support'
+        };
+        for (String login : routes.keySet()) {
+            McpCommunityContext.testLoginUrl = login;
+            Assert.areEqual(routes.get(login), McpCommunityContext.authenticationBase(config));
+        }
+    }
+    @IsTest static void shouldRequireOverrideForCustomLoginRoutes() {
+        McpLightningOutConfig config = config();
+        McpCommunityContext.testLoginUrl = 'https://example.my.site.com/portal/custom-sign-in';
         try {
             McpCommunityContext.authenticationBase(config);
-            Assert.fail('Do not guess Visualforce paths');
+            Assert.fail('Do not guess a base from a custom login route');
         } catch (McpProtocolException failure) {
             Assert.areEqual('COMMUNITY_CONFIGURATION_ERROR', failure.errorType);
         }
         config.communityAuthUrl = SITE_BASE + '/';
         Assert.areEqual(SITE_BASE, McpCommunityContext.authenticationBase(config));
+    }
+    @IsTest static void shouldRejectUnsafeDerivedUrlsAndInvalidOverrideWithoutFallback() {
+        McpLightningOutConfig config = config();
+        for (String login : new List<String>{
+            'http://example.my.site.com/portal/login',
+            'https://user:pass@example.my.site.com/portal/login',
+            'https://example.my.site.com:8443/portal/s/login',
+            'https://example.my.site.com/../portal/login',
+            'https://example.my.site.com/portal%2fother/s/login'}) {
+            McpCommunityContext.testLoginUrl=login;
+            try {
+                McpCommunityContext.authenticationBase(config); Assert.fail('Unsafe derived base accepted');
+            } catch (McpProtocolException failure) {
+                Assert.areEqual('COMMUNITY_CONFIGURATION_ERROR', failure.errorType);
+            }
+        }
+        McpCommunityContext.testLoginUrl=SITE_BASE+'/login';
+        config.communityAuthUrl='http://example.my.site.com/portal';
+        try {
+            McpCommunityContext.authenticationBase(config); Assert.fail('Invalid override must not fall back to derivation');
+        } catch (McpProtocolException failure) {
+            Assert.areEqual('COMMUNITY_CONFIGURATION_ERROR', failure.errorType);
+        }
+        Assert.areEqual(0, Limits.getCallouts(), 'Invalid routing must fail before any credential exchange.');
     }
     @IsTest static void shouldRejectInvalidIdsAndUnsafeBases() {
         McpLightningOutConfig config = config();
@@ -152,6 +210,7 @@ private class McpCommunityContextTest {
         Assert.areEqual(0, Limits.getCallouts());
     }
     @IsTest static void shouldResolvePerToolFieldsFromMetadata() {
+        McpCollectionTestData.useCollection(new Set<String>{'community_tool'});
         McpLightningOutConfig.testRecords = new List<MCP_App_Bridge_LO2_Config__mdt>{new MCP_App_Bridge_LO2_Config__mdt(
             DeveloperName='community_tool', Community_Site_Prefix__c='/portal', Community_Id__c='0DB000000000001', Community_Auth_Url__c=SITE_BASE,
             ECA_Consumer_Key__c='site-key', ECA_Certificate_Name__c='SiteCertificate')};

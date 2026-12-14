@@ -1,5 +1,10 @@
 # Installation and org setup
 
+> [!WARNING]
+> **Upgrading to version 0.18 or later?** The collection is now required in the MCP URL. Existing bare `/mcp` connections must be updated, including any proxy/OAuth registration base URLs. Complete the [collection upgrade checklist](COLLECTIONS.md#upgrade-and-validation) when upgrading.
+
+For a manual walkthrough with completion checks, use [Install for authenticated internal users: two ECAs](INSTALL-INTERNAL-USERS.md). This page remains the broader configuration reference, including community setup.
+
 **Microsoft update (23 November 2026):** the published Copilot Studio agent was verified rendering MCP Admin Friend and returning selected Salesforce record data to chat, including in Copilot in Teams. Add the MCP server as a tool in Copilot Studio and publish the agent; a separate declarative-agent appPackage is not required for this verified route. Preview displayed the UI but returned `MCP integration is unavailable for this agent.` Test the published agent before treating that preview error as a bridge failure. Salesforce ancestor trust, loader configuration, and third-party-cookie requirements still apply. See [client compatibility](COMPATIBILITY.md) and [Local modified LO2 loader for Teams](#local-modified-lo2-loader-for-teams).
 
 ## 1. Assign access
@@ -8,11 +13,12 @@ Choose the permission sets appropriate for each person:
 
 | Permission set | Access |
 | --- | --- |
-| **MCP App Bridge User** (API name `McpAppBridge`) | All non-test bridge Apex classes, bundled demo controllers, and read access to the three configuration metadata types required for tool discovery. No direct session/log record access, log tab, or setup permissions. |
+| **MCP App Bridge User** (API name `McpAppBridge`) | All non-test bridge Apex classes, bundled demo controllers, and read access to the five configuration metadata types required for tool discovery. No direct session/log record access, log tab, or setup permissions. |
 | **MCP App Bridge Admin** (`McpAppBridgeAdmin`) | All User access plus the MCP App Bridge Logs app/tab, read access across diagnostic records and View Setup and Configuration (including its required View Roles dependency). No log editing/deletion or direct session access. |
 | **MCP App Bridge API User** (`McpAppBridgeApiUser`) | Only `API Enabled`. Assign alongside User or Admin when the user's profile does not already permit API access and their license supports it. It does not grant `API Only User`. |
+| **MCP App Bridge - Demos** (`McpAppBridgeDemos`) | Grants custom permission **MCP App Bridge Demos Collection** (`MCP_App_Bridge_Demos_Collection`), required by the packaged `demos` collection. Assign alongside runtime, ECA, and component data access. |
 
-Admin is a superset: it does not require a separate User assignment. Metadata read access is included in User because discovery queries run in user mode; it does not grant metadata editing. Configuration edits and scheduling still require the appropriate existing Salesforce setup permissions; these sets do not grant Customize Application, Author Apex, or Modify All Data. All enabled tools remain discoverable; per-user tool authorization is not implemented.
+Admin is a superset: it does not require a separate User assignment. Metadata read access is included in User because discovery queries run in user mode; it does not grant metadata editing. Configuration edits and scheduling still require the appropriate existing Salesforce setup permissions; these sets do not grant Customize Application, Author Apex, or Modify All Data. Discovery and execution are restricted to the selected collection and the caller's optional collection, app, and event custom permissions. See [collections and permissions](COLLECTIONS.md).
 
 Verify **API Enabled** after managed installation. In the tested 0.16.0.1 installation, the managed API User set had this unchecked even though the source and scratch-org set enabled it. Installed managed sets cannot be edited directly. If affected, deploy the subscriber-owned companion with `sf project deploy start --metadata-dir subscriber-setup --target-org <org>` and assign `McpAppBridgeApiEnabled` alongside the bridge set. The companion grants only API Enabled and stays outside the managed package.
 
@@ -31,7 +37,7 @@ Edit the `Default` record under **MCP App Bridge Core Configuration**.
 | ECA Certificate Name | Developer name from Certificate and Key Management |
 | Frontdoor ECA Consumer Key | Optional separate ECA for UI-session JWT exchange; leave both Frontdoor fields blank for existing behavior |
 | Frontdoor ECA Certificate Name | Salesforce certificate developer name for that ECA; configure both Frontdoor fields together |
-| Required Scopes | `api web refresh_token` |
+| Advertised OAuth Scopes | Scopes published in OAuth discovery only: `api refresh_token` for the two-ECA setup, or `api web refresh_token` for a combined ECA. Does not enforce token scopes or configure ECAs. API name: `Required_Scopes__c`. |
 | Logging Enabled | Disabled by default. Enable temporarily to create sanitized `MCP_Bridge_Log__c` diagnostic records. |
 | MCP Session Timeout Minutes | `30` |
 | Allowed Origins | Comma-separated MCP host origins |
@@ -62,7 +68,7 @@ If JWT settings are absent, the bridge retains its legacy inbound bearer/Apex-se
 
 ### Optional separate API and frontdoor ECAs
 
-For a two-ECA deployment, configure the MCP client's OAuth connection with an **API ECA** whose scopes are `api refresh_token`. The bridge receives that caller's identity through Apex REST; it does not store or exchange the client's refresh token. Set Required Scopes to `api refresh_token` to advertise the API connection's scopes, rather than the UI ECA's scopes.
+For a two-ECA deployment, configure the MCP client's OAuth connection with an **API ECA** whose scopes are `api refresh_token`. The bridge receives that caller's identity through Apex REST; it does not store or exchange the client's refresh token. Set Advertised OAuth Scopes to `api refresh_token` to advertise the API connection's scopes, rather than the UI ECA's scopes.
 
 Configure a separate **frontdoor ECA** with JWT bearer enabled, its public certificate, and current-user pre-authorization. Put its consumer key and Salesforce certificate developer name in the optional core Frontdoor ECA fields. For this bridge's JWT flow, Salesforce's Lightning Out documentation requires `web` plus `refresh_token`; do not describe a `web`-only ECA as a validated deployment. No `api` scope is proposed for this frontdoor ECA, but verify the complete internal/community bootstrap in the subscriber org. See [Salesforce authentication guidance](https://help.salesforce.com/s/articleView?id=platform.lightning_out_auth.htm&language=en_US&type=5).
 
@@ -90,16 +96,16 @@ Configure community context on each **MCP App Bridge LO2 Configuration** record.
 | --- | --- |
 | Community ID | Experience Cloud Network ID, starting with `0DB` (15 or 18 characters). This is not a Site ID. |
 | Community Site Prefix | Runtime path passed as `site-prefix`, for example `/partners`. Set it for a community CLWR app using the site prefix from its working embed configuration. This is separate from the authentication base and `vforcesite` frontdoor path. |
-| Community Authentication Base URL | Optional HTTPS base used by the successful community JWT exchange, including its exact Visualforce site path, for example `https://example.my.site.com/lo2vforcesite`. No endpoint suffix, query, or fragment. |
+| Community Auth Base URL Override | Leave blank to derive the authentication base from Community ID. Set only when that base is unsuitable, such as a custom login route or a verified Visualforce authentication path. HTTPS only; no endpoint suffix, query, or fragment. API name remains `Community_Auth_Url__c`. |
 | ECA Consumer Key / ECA Certificate Name | Optional pair of per-tool JWT settings. Leave both blank to use the core ECA settings. Set both to use a separate community ECA; partial overrides fail. |
 
-The bridge resolves the Network login URL through `Network.getLoginUrl`. A standard Visualforce `/login` suffix is removed to obtain the authentication base. Builder `/s/login` and custom login pages require the explicit authentication-base override; the bridge does not guess a `vforcesite` path or follow a login redirect. Use the exact base verified in your JWT test, as custom URL paths can differ from the public community URL.
+By default, the bridge derives the authentication base from Community ID using `Network.getLoginUrl`, removing a standard `/login` or Builder `/s/login` suffix while preserving the host, custom domain, and site path prefix. Set **Community Auth Base URL Override** only when derivation cannot identify the required base or an explicitly verified different authentication path is needed. A populated override takes precedence and must pass URL validation; an invalid override does not fall back silently. The bridge does not guess custom login paths, append `vforcesite` to the OAuth base, or follow login redirects. The runtime Site Prefix remains separate.
 
 Before testing community bootstrap, add an active **Remote Site Setting**:
 
 1. Open **Setup ? Remote Site Settings ? New Remote Site**.
 2. Enter a unique name, such as `MCP_App_Bridge_Community`.
-3. Set **Remote Site URL** to the community authentication base, for example `https://example.my.site.com/lo2vforcesite`. This must cover both OAuth endpoints below; do not append a specific endpoint.
+3. Set **Remote Site URL** to the derived community authentication base or the explicit override, for example `https://example.my.site.com/lo2vforcesite`. This must cover both OAuth endpoints below; do not append a specific endpoint.
 4. Keep **Active** selected and **Disable Protocol Security** cleared, then save.
 
 A Remote Site Setting for the org's `.my.salesforce.com` URL does not authorize the community's `.my.site.com` URL. This Apex callout allowlist is separate from browser CORS, CSP, and trusted iframe domains. A successful token request from an external testing tool does not verify the Apex allowlist. Maintain this org-specific setting in subscriber setup, not reusable package source. Without it, bootstrap can return `JWT_TOKEN_UNREACHABLE` before Salesforce processes the JWT. After adding it, launch a fresh widget.
@@ -124,10 +130,10 @@ McpSessionCleanupSchedulable.scheduleHourly();
 
 ## 6. Connect the MCP client
 
-Use the namespaced endpoint:
+Create an enabled collection and its app memberships first; see [collections and permissions](COLLECTIONS.md). Use its Developer Name in the namespaced endpoint:
 
 ```text
-https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp
+https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp/{COLLECTION_DEVELOPER_NAME}
 ```
 
 Reconnect the client whenever tool configuration or a versioned `ui://` resource URI changes.

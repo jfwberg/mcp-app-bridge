@@ -1,1 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Required_Scopes__c</fullName><fieldManageability>SubscriberControlled</fieldManageability><label>Required Scopes</label><length>255</length><type>Text</type></CustomField>
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Required_Scopes__c</fullName>
+    <description>OAuth scopes advertised as scopes_supported in protected-resource metadata. Discovery only: this field does not enforce token scopes, configure External Client Apps, or control JWT exchanges. API name retained for compatibility.</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Space- or comma-separated OAuth scopes advertised to MCP clients during discovery. For separate API and frontdoor ECAs, use api refresh_token for the API connection. This field does not enforce scopes or configure either ECA; configure those separately in Salesforce and the MCP client.</inlineHelpText>
+    <label>Advertised OAuth Scopes</label>
+    <length>255</length>
+    <type>Text</type>
+</CustomField>

@@ -25,7 +25,7 @@ MCP App Bridge turns installed Lightning Web Components into authenticated MCP A
 - Diagnostic records contain safe categories, timing, status, and a one-way frontdoor fingerprint; they deliberately omit credentials and complete URLs.
 - Cached HTML contains no authentication material.
 - Previously rendered widgets are isolated historical instances. A model-invoked UI tool normally opens a new widget; the protocol does not provide a portable global widget-instance address.
-- The three configuration custom metadata types are public and subscriber-controlled so administrators and extension packages can contribute configuration.
+- The five configuration custom metadata types are public and subscriber-controlled so administrators and extension packages can contribute configuration.
 - `MCP_Session__c` remains private runtime state.
 - Modern requests never create, read, or return an `MCP_Session__c` or `MCP-Session-Id`. Legacy requests are stateless-compatible by default and return completed SSE `message` responses; existing valid session-bearing requests remain compatible, and the OpenAI legacy profile retains a stateful handshake.
 
@@ -47,13 +47,29 @@ The same ChatGPT user agent receives completed SSE `message` events for modern `
 - **MCP App Bridge Core Configuration**: ECA credentials, optional frontdoor ECA override, scopes, origins, session timeout, and logging. Protocol Version is deprecated and does not affect negotiation. Endpoint and OAuth discovery URLs are derived from the org's My Domain. All three supported legacy revisions and modern `2026-07-28` are negotiated automatically.
 - **MCP App Bridge Lightning Out 2.0**: one generated MCP UI tool and one Lightning Out component per enabled record.
 - **MCP App Bridge Event Mapping**: an LWC-to-host message or host-to-LWC action related to a Lightning Out configuration.
+- **MCP App Bridge Collection**: an enabled named endpoint with an optional caller custom permission.
+- **MCP App Bridge Collection Member**: an enabled relationship between a collection and an app configuration, allowing an app to belong to several collections.
 
 ### Community authentication context
 
 Each LO2 configuration can select a Network ID and optional exact authentication-base override. Community bootstrap requires current-user membership and JWT credentials (per-tool pair or core defaults). It uses the site base for the assertion audience, token endpoint, and Lightning Out single-access endpoint, preserving the site path even when the token response contains an org-only instance URL. Org configurations retain the standard single-access flow. Resource CSP adds the resolved site origin; the hosted loader retains the org origin. See [community setup](SETUP.md#authenticated-experience-cloud-components).
+
+With **Community Auth Base URL Override** blank, the bridge uses `Network.getLoginUrl` for the configured Community ID and removes only a standard `/login` or `/s/login` route. Hosts, custom domains, and site prefixes come from Salesforce rather than a tool argument. Custom login routes require the administrator override. The same resolver supplies bootstrap routing and resource CSP. [Salesforce Network API](https://developer.salesforce.com/docs/platform/apex-ref/references/apex-ref/apex-classes-network.html)
 
 Community Site Prefix is returned separately as `sitePrefix` in bootstrap and applied to `lightning-out-application` before attachment. It routes the CLWR runtime independently of the OAuth authentication base and Visualforce frontdoor path. Hosted JavaScript continues to load from the core org My Domain. Blank prefixes omit the attribute for compatibility.
 
 ## Permission boundaries
 
 MCP App Bridge User grants all non-test bridge Apex classes, including the REST entry point, runtime helpers and bundled demo controllers, plus configuration reads required by user-mode discovery queries. The normal set grants no direct session/log CRUD, FLS, event subscription, or setup access. Controlled services persist sessions and telemetry in system mode, with session ownership validated before use. Admin is a runtime superset with a logging app, read-only cross-user diagnostics, and setup visibility; metadata editing is not granted. API User adds only API Enabled and imposes no API-only UI restriction. Other profile/permission-set grants remain additive.
+
+## Security implementation: callout destinations and URL tampering
+
+- **Server-derived org origin:** internal-user authentication starts with `URL.getOrgDomainUrl()`, rather than a hostname supplied by a tool argument, request header, or browser message.
+- **Server-derived community base:** Community ID selects the Salesforce Network login URL. Standard login routes are removed without accepting a caller-selected destination. Membership is checked before community bootstrap callouts.
+- **Fixed OAuth paths:** Apex appends `/services/oauth2/token`, `/services/oauth2/singleaccess`, or `/services/oauth2/lightningoutsingleaccess` in code. Tool arguments cannot replace these paths. Internal-user JWT audiences are selected from the fixed production/sandbox login origins using the org's sandbox flag.
+- **Community routing stays pinned:** community callouts retain the resolved base and site path even if the token response supplies an org-only `instance_url`. Internal-user singleaccess uses the `instance_url` returned by Salesforce's token exchange; that destination remains subject to outbound authorization.
+- **Explicit administrator override:** `Community_Auth_Url__c` is labelled **Community Auth Base URL Override**. It is configuration, not a tool input. Both derived and overridden bases require HTTPS, no embedded credentials, the default HTTPS port, and no queries, fragments, traversal, percent-encoded paths, or doubled path separators. Invalid overrides fail without silently reverting to another destination.
+- **Remote Site Settings remain required:** derivation does not authorize outbound requests. Administrators must allow the actual destination through an active Remote Site Setting. The runtime uses direct callouts, without a Named Credential.
+- **Returned frontdoor URL validation:** before passing the credential to the widget, the bridge checks HTTPS, expected authority, the exact allowed frontdoor path (including the specific community `vforcesite` variant), a nonempty `otp`, and absence of user info or fragments. Arbitrary same-host paths are rejected.
+
+These constraints reduce URL-tampering and unintended outbound-routing risk. They do not make all URLs immutable: the authentication override is administrator-controlled, and changing metadata or outbound allowlists remains privileged configuration. A shared site hostname does not remove the need to preserve each community's path. This endpoint protection is separate from the Multi-Framework component's configurable `appUrl` input and host iframe/CSP policies.

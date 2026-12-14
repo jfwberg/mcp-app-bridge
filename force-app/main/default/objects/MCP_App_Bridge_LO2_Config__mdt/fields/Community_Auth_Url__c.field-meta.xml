@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Community_Auth_Url__c</fullName>
-    <description>Optional HTTPS authentication base including the Visualforce site path. Required when the standard login URL cannot identify that base.</description>
+    <description>Optional administrator override for the community authentication base. Blank derives the base from Network.getLoginUrl for Community ID, removing a standard /login or /s/login suffix. Use an explicit HTTPS base only when automatic derivation is unsuitable.</description>
     <fieldManageability>SubscriberControlled</fieldManageability>
-    <label>Community Authentication Base URL</label>
+    <inlineHelpText>Leave blank to derive the authentication base from the Community ID's Salesforce login URL. Set only to override that base, for example for a custom login route or a verified Visualforce site path. Use HTTPS without an OAuth endpoint, query, or fragment. Requires a Community ID and an active Remote Site Setting for the destination.</inlineHelpText>
+    <label>Community Auth Base URL Override</label>
     <length>255</length>
     <type>Text</type>
 </CustomField>

@@ -79,7 +79,7 @@ Create an **MCP App Bridge Lightning Out 2.0** record:
 - Input Schema JSON: JSON Schema object describing public LWC inputs.
 - Community ID: optional Network ID for authenticated Experience Cloud execution.
 - Community Site Prefix: runtime `site-prefix` path for the linked community, such as `/partners`.
-- Community Authentication Base URL: optional exact HTTPS site authentication base, including its Visualforce path. Required for Builder/custom login pages.
+- Community Auth Base URL Override: leave blank to derive the base from the Community ID's Salesforce login URL (`/login` or `/s/login`). Set only for a custom login route or a verified alternative authentication base. The API name remains `Community_Auth_Url__c`.
 - ECA Consumer Key and ECA Certificate Name: optional pair overriding the core JWT settings for this tool.
 
 For installed metadata, these fields are `mcpapp__Community_Id__c`, `mcpapp__Community_Site_Prefix__c`, `mcpapp__Community_Auth_Url__c`, `mcpapp__ECA_Consumer_Key__c`, and `mcpapp__ECA_Certificate_Name__c`. See [community setup](SETUP.md#authenticated-experience-cloud-components).

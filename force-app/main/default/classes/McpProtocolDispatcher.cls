@@ -2,6 +2,7 @@
 public with sharing class McpProtocolDispatcher {
     private final McpLifecycleService lifecycle=new McpLifecycleService();
     public Object dispatch(Map<String,Object> request, RestRequest httpRequest, RestResponse httpResponse) {
+        McpCollectionContext.requireCollection();
         Object id=request.get('id'); String method=(String)request.get('method');
         if((String)request.get('jsonrpc')!='2.0'||String.isBlank(method)) throw new McpProtocolException(-32600,400,'Invalid Request.');
         Map<String,Object> params=request.get('params') instanceof Map<String,Object>?(Map<String,Object>)request.get('params'):new Map<String,Object>();

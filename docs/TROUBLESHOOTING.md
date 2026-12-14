@@ -184,7 +184,7 @@ MCP OAuth refresh tokens authenticate server calls; they do not log the browser 
 
 ## Community bootstrap failures
 
-- `COMMUNITY_CONFIGURATION_ERROR`: verify a 0DB Network ID, enabled Digital Experiences, and the exact HTTPS authentication base. Builder/custom login pages need the explicit base including the actual Visualforce site path; do not infer it from the public site URL.
+- `COMMUNITY_CONFIGURATION_ERROR`: verify a 0DB Network ID and enabled Digital Experiences. Standard `/login` and Builder `/s/login` URLs now provide the default authentication base automatically. For a custom login route or a verified different authentication path, set **Community Auth Base URL Override** to the exact HTTPS base. Do not guess a Visualforce path or silently substitute another site.
 - `COMMUNITY_ACCESS_DENIED`: the current Apex user must be a member of the configured Network. This check runs before token exchange.
 - `JWT_CONFIGURATION_ERROR`: community tools require a consumer key and certificate name. Supply both per-tool overrides or leave both blank to inherit the core pair.
 - `JWT_TOKEN_UNREACHABLE`: first check for an active Remote Site Setting covering the community authentication base. A working external OAuth testing tool does not establish that Apex callouts are allowed. See [community setup](SETUP.md#authenticated-experience-cloud-components).

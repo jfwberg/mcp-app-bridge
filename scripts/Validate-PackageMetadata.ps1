@@ -18,7 +18,9 @@ foreach ($record in $records) {
 $typeNames = @(
     'MCP_App_Bridge_Core_Config__mdt',
     'MCP_App_Bridge_LO2_Config__mdt',
-    'MCP_App_Bridge_Event_Mapping__mdt'
+    'MCP_App_Bridge_Event_Mapping__mdt',
+    'MCP_App_Bridge_Collection__mdt',
+    'MCP_App_Bridge_Collection_Member__mdt'
 )
 foreach ($typeName in $typeNames) {
     $typeFile = Join-Path $metadataRoot "objects\$typeName\$typeName.object-meta.xml"
@@ -78,6 +80,35 @@ foreach ($fieldName in @('Community_Id__c', 'Community_Site_Prefix__c', 'Communi
     $manageability = $fieldXml.SelectSingleNode('/*[local-name()="CustomField"]/*[local-name()="fieldManageability"]')
     if ($null -eq $manageability -or $manageability.InnerText -ne 'SubscriberControlled') {
         throw "Community configuration field must remain subscriber-controlled: $fieldName."
+    }
+}
+
+# Every bundled app has an explicit enabled collection membership. Relationship
+# values must remain record Developer Names so they deploy across orgs.
+$collectionNames = @{}
+foreach ($record in (Get-ChildItem (Join-Path $metadataRoot 'customMetadata') -Filter 'MCP_App_Bridge_Collection.*.md-meta.xml')) {
+    [xml]$xml = Get-Content -Raw -LiteralPath $record.FullName
+    $key = $record.Name -replace '^MCP_App_Bridge_Collection\.', '' -replace '\.md-meta\.xml$', ''
+    $collectionNames[$key] = (Get-CustomMetadataValue $xml 'Enabled__c') -eq 'true'
+}
+$appNames = @($demoRecords | ForEach-Object { $_.Name -replace '^MCP_App_Bridge_LO2_Config\.', '' -replace '\.md-meta\.xml$', '' })
+$memberApps = @{}
+foreach ($record in (Get-ChildItem (Join-Path $metadataRoot 'customMetadata') -Filter 'MCP_App_Bridge_Collection_Member.*.md-meta.xml')) {
+    [xml]$xml = Get-Content -Raw -LiteralPath $record.FullName
+    $collection = Get-CustomMetadataValue $xml 'Collection__c'
+    $app = Get-CustomMetadataValue $xml 'Lightning_Out_Config__c'
+    if (-not $collectionNames.ContainsKey($collection) -or $appNames -notcontains $app) {
+        throw "Invalid collection membership target: $($record.Name)."
+    }
+    if ((Get-CustomMetadataValue $xml 'Enabled__c') -eq 'true' -and $collectionNames[$collection]) { $memberApps[$app] = $true }
+}
+foreach ($app in $appNames) {
+    if (-not $memberApps.ContainsKey($app)) { throw "Bundled app needs an enabled collection membership: $app." }
+}
+foreach ($typeName in @('MCP_App_Bridge_Collection__mdt', 'MCP_App_Bridge_LO2_Config__mdt', 'MCP_App_Bridge_Event_Mapping__mdt')) {
+    [xml]$permissionFieldXml = Get-Content -Raw (Join-Path $metadataRoot "objects\$typeName\fields\Required_Custom_Permission__c.field-meta.xml")
+    if ($permissionFieldXml.CustomField.fieldManageability -ne 'SubscriberControlled' -or $permissionFieldXml.CustomField.type -ne 'Text') {
+        throw "Optional permission API names must remain subscriber-configurable Text fields: $typeName."
     }
 }
 

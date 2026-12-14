@@ -1,8 +1,11 @@
 # Salesforce MCP App Bridge
 
+> [!WARNING]
+> **Breaking change from version 0.18 onwards:** MCP URLs must include a collection, for example `/services/apexrest/mcpapp/mcp/demos`. Existing connections to `/services/apexrest/mcpapp/mcp` stop working after upgrading. Configure collection memberships, grant the required collection permissions, and update/reconnect each MCP client. Update any proxy or OAuth registration base URLs too. See the [upgrade checklist](docs/COLLECTIONS.md#upgrade-and-validation).
+
 Salesforce MCP App Bridge is a managed-package MCP server that turns configured Lightning Web Components into authenticated MCP Apps and generated tools without adding component-specific code to the bridge.
 
-The current bridge supports four protocol revisions on one Apex REST endpoint:
+The current bridge supports four protocol revisions through one Apex REST handler, with one endpoint per collection:
 
 - MCP `2024-11-05`, `2025-06-18`, and `2025-11-25`: stateless-compatible `initialize` flows, with backward-compatible handling of existing session-bearing requests.
 - Microsoft clients have been observed using `2024-11-05`.
@@ -11,6 +14,7 @@ The current bridge supports four protocol revisions on one Apex REST endpoint:
 ## What it provides
 
 - Configuration-driven MCP tools and `ui://` resources backed by Lightning Out 2.0.
+- Required URL-selected collections with shared app membership and optional collection, app, and action permissions. See [collections and migration](docs/COLLECTIONS.md).
 - JSON Schema inputs mapped to allowlisted LWC public properties.
 - Configured LWC-to-host messages and host-to-LWC action tools.
 - Fresh, single-use Salesforce frontdoor URLs generated through JWT bearer and `/services/oauth2/singleaccess`, with per-tool authenticated Experience Cloud support through the site-scoped Lightning Out endpoint. See [community setup](docs/SETUP.md#authenticated-experience-cloud-components).
@@ -28,10 +32,10 @@ For Slack demos, prefer the normal Salesforce-hosted loader where it works (chec
 
 ```text
 MCP endpoint
-https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp
+https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp/{COLLECTION_DEVELOPER_NAME}
 
 Protected-resource metadata
-https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp/.well-known/oauth-protected-resource
+https://{MY_DOMAIN}/services/apexrest/mcpapp/mcp/{COLLECTION_DEVELOPER_NAME}/.well-known/oauth-protected-resource
 
 Salesforce authorization
 https://{MY_DOMAIN}/services/oauth2/authorize
@@ -45,24 +49,24 @@ Salesforce does expose the `/.well-known/openid-configuration` endpoint which so
 
 ## Package Info
 
-**Managed Package v68.0 - 0.17** [Install MCP App Bridge 0.17.0-1](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP3000002Ni8rIAC)
+**Managed Package v68.0 - 0.18** [Install MCP App Bridge 0.18.0-1](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP3000002OkyDIAS)
 
 To install directly in your org, replace `<MY_DOMAIN>` with your Salesforce org's hostname:
 
 ```text
-https://<MY_DOMAIN>/packaging/installPackage.apexp?p0=04tP3000002Ni8rIAC
+https://<MY_DOMAIN>/packaging/installPackage.apexp?p0=04tP3000002OkyDIAS
 ```
 
 To install with Salesforce CLI, replace `<ORG_ALIAS>` with your authenticated target org's alias or username:
 
 ```powershell
-sf package install --package 04tP3000002Ni8rIAC --target-org <ORG_ALIAS> --wait 30
+sf package install --package 04tP3000002OkyDIAS --target-org <ORG_ALIAS> --wait 30
 ```
 
 ## Start here
 
 1. Install the package and assign **MCP App Bridge User** (or **Admin** for operators). Add **MCP App Bridge API User** when API Enabled is not already granted by the profile or another set.
-2. Follow [Installation and org setup](docs/SETUP.md) to configure OAuth, JWT, allowed origins, and Lightning Out 2.0.
+2. Follow the [internal-user installation walkthrough](docs/INSTALL-INTERNAL-USERS.md) for two ECAs and step-by-step checklists, or [Installation and org setup](docs/SETUP.md) for the broader configuration reference.
 3. Connect the client to the namespaced MCP endpoint above. For Microsoft, add the MCP server as a tool in Copilot Studio and publish the agent. No separate appPackage is needed for the verified Copilot in Teams route; see [compatibility and preview limitations](docs/COMPATIBILITY.md).
 4. Enable [diagnostic logging](docs/LOGGING.md) temporarily when validating a new client.
 5. Optionally enable the [User Info demo](docs/DEMO.md#demo-user-info), the [record creator/viewer demo](docs/DEMO.md#demo-1-record-creator-and-viewer) or install the [FSC Process Demo](docs/DEMO.md#demo-2-optional-fsc-process-demo) for KYC, loan applications, and a screen flow.
@@ -83,6 +87,8 @@ The generic [Multi-Framework embedding wrapper](docs/EXTENDING.md#multi-framewor
 
 ## Documentation
 
+- [Release 0.18: install links and breaking changes](docs/RELEASE-0.18.md)
+- [Step-by-step internal-user installation: two ECAs and checklists](docs/INSTALL-INTERNAL-USERS.md)
 - [Installation and org setup](docs/SETUP.md)
 - [Diagnostic logging reference](docs/LOGGING.md)
 - [Architecture and security boundaries](docs/ARCHITECTURE.md)

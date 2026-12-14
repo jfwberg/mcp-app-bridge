@@ -2,6 +2,7 @@
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
 <classAccesses><apexClass>IMcpSessionRepository</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpBridgeCoreConfig</apexClass><enabled>true</enabled></classAccesses>
+<classAccesses><apexClass>McpCollectionContext</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpCommunityContext</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpDemoRecordController</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpDiagnostics</apexClass><enabled>true</enabled></classAccesses>
@@ -25,6 +26,8 @@
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Core_Config__mdt</name></customMetadataTypeAccesses>
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_LO2_Config__mdt</name></customMetadataTypeAccesses>
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Event_Mapping__mdt</name></customMetadataTypeAccesses>
+<customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Collection__mdt</name></customMetadataTypeAccesses>
+<customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Collection_Member__mdt</name></customMetadataTypeAccesses>
 <description>Run MCP App Bridge and its bundled demos. Configuration read access supports discovery; no direct session or diagnostic record access.</description>
 <hasActivationRequired>false</hasActivationRequired>
 <label>MCP App Bridge User</label>

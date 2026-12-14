@@ -3,6 +3,7 @@
 <applicationVisibilities><application>MCP_App_Bridge_Logs</application><visible>true</visible></applicationVisibilities>
 <classAccesses><apexClass>IMcpSessionRepository</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpBridgeCoreConfig</apexClass><enabled>true</enabled></classAccesses>
+<classAccesses><apexClass>McpCollectionContext</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpCommunityContext</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpDemoRecordController</apexClass><enabled>true</enabled></classAccesses>
 <classAccesses><apexClass>McpDiagnostics</apexClass><enabled>true</enabled></classAccesses>
@@ -26,6 +27,8 @@
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Core_Config__mdt</name></customMetadataTypeAccesses>
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_LO2_Config__mdt</name></customMetadataTypeAccesses>
 <customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Event_Mapping__mdt</name></customMetadataTypeAccesses>
+<customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Collection__mdt</name></customMetadataTypeAccesses>
+<customMetadataTypeAccesses><enabled>true</enabled><name>MCP_App_Bridge_Collection_Member__mdt</name></customMetadataTypeAccesses>
 <description>All bridge user access plus the logs app, cross-user diagnostic review and configuration visibility. Metadata editing still requires subscriber setup permissions.</description>
 <fieldPermissions><editable>false</editable><field>MCP_Bridge_Log__c.Config_Key__c</field><readable>true</readable></fieldPermissions>
 <fieldPermissions><editable>false</editable><field>MCP_Bridge_Log__c.Correlation_Id__c</field><readable>true</readable></fieldPermissions>
