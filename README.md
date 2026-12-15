@@ -17,10 +17,12 @@ The current bridge supports four protocol revisions through one Apex REST handle
 - Required URL-selected collections with shared app membership and optional collection, app, and action permissions. See [collections and migration](docs/COLLECTIONS.md).
 - JSON Schema inputs mapped to allowlisted LWC public properties.
 - Configured LWC-to-host messages and host-to-LWC action tools.
-- Fresh, single-use Salesforce frontdoor URLs generated through JWT bearer and `/services/oauth2/singleaccess`, with per-tool authenticated Experience Cloud support through the site-scoped Lightning Out endpoint. See [community setup](docs/SETUP.md#authenticated-experience-cloud-components).
+- Authenticated access for internal Salesforce users and Experience Cloud community users, with per-app community configuration. See [internal-user installation](docs/INSTALL-INTERNAL-USERS.md) and [community setup](docs/SETUP.md#authenticated-experience-cloud-components).
+- Fresh, single-use Salesforce frontdoor URLs generated through certificate-signed JWT bearer authentication, with separate API and frontdoor ECA support.
+- Multi-Framework application embedding through the packaged LWC wrapper, with configurable application URLs, schema defaults, and supported events.
 - Opt-in, secret-safe diagnostics with rollback-resistant error capture.
 - Public custom metadata types that extension packages can populate.
-- Two disabled reference LWCs demonstrating record creation and viewing.
+- Four bundled demo apps: **Record Creator**, **Record Viewer**, **User Info**, and **Multi-Framework App**. Their configuration records ship disabled for org-specific setup. See [demo setup](docs/DEMO.md).
 
 The bridge remains client-neutral and follows MCP Apps conventions. A host must support MCP App HTML resources and permit the nested Salesforce frame required by Lightning Out 2.0. MCP Apps now works directly in Copilot in Teams through a published Copilot Studio agent. See [client compatibility](docs/COMPATIBILITY.md) for verified hosts and preview limitations.
 
